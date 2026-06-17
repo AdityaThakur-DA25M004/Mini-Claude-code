@@ -1,0 +1,109 @@
+{
+  "defaultAction": "SCMP_ACT_ERRNO",
+  "architectures": [
+    "SCMP_ARCH_X86_64",
+    "SCMP_ARCH_X86",
+    "SCMP_ARCH_X32"
+  ],
+  "syscalls": [
+    {
+      "comment": "File I/O — Python reads .py/.pyc files and writes to tmpfs",
+      "names": [
+        "read", "write", "open", "openat", "close",
+        "stat", "fstat", "lstat", "statx",
+        "lseek", "pread64", "pwrite64",
+        "readv", "writev",
+        "access", "faccessat",
+        "getcwd", "chdir", "mkdir", "mkdirat",
+        "unlink", "unlinkat", "rename", "renameat",
+        "dup", "dup2", "dup3",
+        "pipe", "pipe2",
+        "sendfile",
+        "getdents", "getdents64",
+        "readlink", "readlinkat",
+        "truncate", "ftruncate",
+        "chmod", "fchmod", "fchmodat",
+        "umask", "flock"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    },
+    {
+      "comment": "Process control",
+      "names": [
+        "exit", "exit_group",
+        "getpid", "getppid", "getuid", "getgid", "geteuid", "getegid",
+        "getgroups", "setgroups",
+        "fork", "clone", "clone3", "vfork",
+        "wait4", "waitid",
+        "execve", "execveat",
+        "kill", "tgkill", "tkill",
+        "uname",
+        "setsid", "getsid"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    },
+    {
+      "comment": "Memory management",
+      "names": [
+        "brk", "mmap", "mmap2", "munmap", "mprotect",
+        "mremap", "madvise", "mincore",
+        "mlock", "munlock",
+        "shmget", "shmat", "shmctl", "shmdt"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    },
+    {
+      "comment": "Signals and timers",
+      "names": [
+        "rt_sigaction", "rt_sigprocmask", "rt_sigreturn", "rt_sigsuspend",
+        "sigaltstack", "signalfd", "signalfd4",
+        "alarm", "pause",
+        "timer_create", "timer_settime", "timer_gettime", "timer_delete",
+        "timerfd_create", "timerfd_settime", "timerfd_gettime",
+        "clock_gettime", "clock_getres", "clock_nanosleep",
+        "gettimeofday", "settimeofday", "time",
+        "nanosleep", "getitimer", "setitimer"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    },
+    {
+      "comment": "Threading — Python threading module",
+      "names": [
+        "futex", "futex_waitv",
+        "set_tid_address", "set_robust_list", "get_robust_list",
+        "prlimit64", "getrlimit", "setrlimit",
+        "prctl",
+        "arch_prctl",
+        "sched_yield", "sched_getaffinity", "sched_setaffinity",
+        "sched_getparam", "sched_getscheduler"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    },
+    {
+      "comment": "I/O multiplexing",
+      "names": [
+        "select", "pselect6", "poll", "ppoll",
+        "epoll_create", "epoll_create1", "epoll_ctl", "epoll_wait", "epoll_pwait",
+        "eventfd", "eventfd2",
+        "inotify_init", "inotify_init1", "inotify_add_watch", "inotify_rm_watch"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    },
+    {
+      "comment": "Resource limits and system info",
+      "names": [
+        "getrusage", "sysinfo",
+        "fcntl", "fcntl64",
+        "ioctl",
+        "getrandom",
+        "sendmsg", "recvmsg", "sendto", "recvfrom"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    },
+    {
+      "comment": "Explicitly blocked — no network sockets allowed",
+      "names": ["socket", "connect", "bind", "listen", "accept", "accept4"],
+      "action": "SCMP_ACT_ERRNO"
+    }
+  ]
+}

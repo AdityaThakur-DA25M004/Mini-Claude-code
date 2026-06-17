@@ -1,0 +1,27 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./repo_index:/app/repo_index
+      - ./evals/results:/app/evals/results
+      - ./.cache:/app/.cache
+    command: streamlit run ui/app.py --server.address=0.0.0.0
+
+  # sandbox is an image-only service — it is not run as a daemon.
+  # executor.py spins up ephemeral containers from the code-sandbox:latest image.
+  # Build with: docker compose build sandbox  OR  make sandbox
+  sandbox-builder:
+    build:
+      context: ./sandbox
+      dockerfile: Dockerfile
+    image: code-sandbox:latest
+    # profiles keeps this out of `docker compose up` — build only
+    profiles:
+      - build
+    command: ["true"]
