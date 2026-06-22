@@ -20,3 +20,4 @@ class AgentState(TypedDict, total=False):
     session_id: str        # episodic memory session key (used by ui/app.py + memory.py)
     prompt_version: str    # which prompt YAML was used for this run
     cost_usd: float        # accumulated USD cost of model calls this run
+    tool_rounds: int       # number of tool-call rounds (agentic loop guard)

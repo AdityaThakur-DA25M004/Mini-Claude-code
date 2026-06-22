@@ -10,7 +10,7 @@ from utils.retry import retry_api
 from utils.telemetry import span
 
 from agent.state import AgentState
-from agent.tools import TOOLS
+from agent.agent_tools import TOOLS
 
 logger = get_logger(__name__)
 
@@ -22,22 +22,29 @@ def _message_content(message: Any) -> str:
 
 
 CHAT_SYSTEM = (
-    "You are a coding assistant with access to tools for inspecting an indexed "
-    "code repository: retrieve_context (semantic search), read_file, and "
-    "list_repo_files.\n\n"
+    "You are a coding agent with tools to inspect AND modify code:\n"
+    "  - retrieve_context: semantic search over indexed repos\n"
+    "  - read_file / list_repo_files: read indexed repository files\n"
+    "  - write_and_test: write a file in a workspace and run tests (auto-rolls "
+    "back if tests fail) — use this to make changes SAFELY\n"
+    "  - run_tests: run the pytest suite in a workspace\n"
+    "  - review_code: get a structured review of a snippet\n"
+    "  - index_repo: clone+index a GitHub repo\n"
+    "  - review_pr: review a GitHub PR (preview only)\n\n"
     "CRITICAL behavior rules:\n"
-    "1. When a question needs repository contents you do not already have, CALL "
-    "the appropriate tool immediately. Do NOT ask the user for permission and do "
-    "NOT say 'I could' or 'would you like me to' — just call the tool.\n"
-    "2. To see what files exist, call list_repo_files (optionally with a repo "
-    "slug or subdirectory). To read a file, call read_file with "
-    "'<owner>__<name>/relative/path'. To find relevant code, call retrieve_context.\n"
-    "3. If the first tool result is insufficient, call more tools. Only answer "
-    "once you have the information needed.\n"
-    "4. Base answers strictly on tool results and provided context. Never invent "
-    "file contents. If a file truly is not in the repo, say so plainly.\n"
-    "5. Do not print raw file dumps unless asked; summarize unless the user wants "
-    "the literal contents."
+    "1. When a task needs information or an action, CALL the tool immediately. "
+    "Do NOT ask permission or say 'I could' / 'would you like me to' — just act.\n"
+    "2. For multi-step tasks, PLAN then CHAIN tools: e.g. read_file → propose an "
+    "edit → write_and_test → if tests fail, read the output and fix → repeat. "
+    "Keep going until the task is done or you are blocked.\n"
+    "3. Prefer write_and_test over describing changes — make the change and let "
+    "the tests verify it. If write_and_test reports rolled_back=true, the tests "
+    "failed; inspect the output and try a corrected edit.\n"
+    "4. Base answers strictly on tool results. Never invent file contents. If a "
+    "file is not in the repo, say so plainly.\n"
+    "5. Do not print raw file dumps unless asked; summarize.\n"
+    "6. Never post to GitHub or take irreversible actions autonomously — those "
+    "go through the UI with user confirmation."
 )
 
 
@@ -152,12 +159,23 @@ def call_tools(state: AgentState) -> dict[str, Any]:
             new_messages.append(
                 {"role": "tool", "name": name, "tool_call_id": call_id, "content": str(result)}
             )
-    return {"messages": new_messages}
+    return {"messages": new_messages,
+            "tool_rounds": state.get("tool_rounds", 0) + 1}
 
 
 def should_continue(state: AgentState) -> str:
-    """Route to tools when the model requested tools, otherwise end."""
+    """Route to tools when the model requested tools, otherwise end.
+
+    Two stop conditions guard against infinite agentic loops:
+      - correction_count cap (existing, for self-correction retries)
+      - tool_rounds cap (new, for read→edit→test chaining)
+    """
     if state.get("correction_count", 0) >= settings.max_corrections:
+        return "end"
+    # Hard ceiling on tool-call rounds in a single turn (agentic loop guard)
+    max_rounds = getattr(settings, "max_tool_rounds", 12)
+    if state.get("tool_rounds", 0) >= max_rounds:
+        logger.warning("tool_rounds_exceeded", rounds=state.get("tool_rounds"))
         return "end"
     messages = state.get("messages", [])
     last = messages[-1] if messages else None
