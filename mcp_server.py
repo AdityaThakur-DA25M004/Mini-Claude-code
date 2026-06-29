@@ -39,6 +39,7 @@ except Exception as exc:  # pragma: no cover
     )
 
 from agent import capabilities as cap
+from agent.historian.instance import get_historian
 
 mcp = FastMCP("mini-claude-code")
 
@@ -122,6 +123,67 @@ def review_pr(repo_full_name: str, pr_number: int, suggest_patches: bool = False
     """
     return _j(cap.cap_review_pr(repo_full_name, pr_number,
                                suggest_patches=suggest_patches, post=False))
+
+
+# ── Historian MCP ─────────────────────────────────────────────────────────────
+# 5 tools per docs/mcp_architecture.md: summary, timeline, why_changed, resume,
+# feature_progress.
+#
+# Deferred (see docs/historian.md "Future Extensions"):
+#   - get_last_changes: trivial subset of timeline output.
+#   - architecture_decisions: requires the Historian to infer architectural
+#     significance, which violates the core rule that it never fabricates
+#     reasons. May be revisited if tools start emitting explicit ADR events.
+
+
+@mcp.tool()
+def summary(session_id: str = "default") -> str:
+    """Get the latest development summary for a session.
+
+    Returns a facts-only summary of coding activity: modified files, test
+    results, search/review counts, and errors.
+    """
+    return get_historian().get_summary(session_id=session_id)
+
+
+@mcp.tool()
+def timeline(session_id: str = "default", limit: int = 50) -> str:
+    """Get a chronological timeline of coding events.
+
+    Args:
+        session_id: session to query.
+        limit: max events to return.
+    """
+    return _j(get_historian().timeline(session_id=session_id, limit=limit))
+
+
+@mcp.tool()
+def why_changed(file_path: str, session_id: str = "default") -> str:
+    """Answer 'Why was <file> modified?' using recorded event metadata.
+
+    Returns only explicitly stated reasons. If no reason was recorded by
+    the tool that made the change, says so plainly — never infers.
+    """
+    return get_historian().why_changed(file_path, session_id=session_id)
+
+
+@mcp.tool()
+def resume(session_id: str = "default") -> str:
+    """Get a resume packet for continuing work on a session.
+
+    Returns: summary, modified files, open issues, recent timeline, and
+    total event count.
+    """
+    return _j(get_historian().resume(session_id=session_id))
+
+
+@mcp.tool()
+def feature_progress(session_id: str = "default") -> str:
+    """Get progress metrics for the current session.
+
+    Returns: files modified, tests passed/failed, searches, reviews, errors.
+    """
+    return _j(get_historian().feature_progress(session_id=session_id))
 
 
 if __name__ == "__main__":

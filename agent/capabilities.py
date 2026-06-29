@@ -18,9 +18,25 @@ import re
 from pathlib import Path
 from typing import Any
 
+from agent.historian.bus import get_event_bus
+from agent.historian.context import get_session_id
+from agent.historian.events import Event, EventType
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+
+def _emit(tool_name: str, event_type: EventType, **metadata: object) -> None:
+    """Publish an event to the global bus. Failures are logged, never raised."""
+    try:
+        get_event_bus().publish(Event(
+            session_id=get_session_id(),
+            tool_name=tool_name,
+            event_type=event_type,
+            metadata=dict(metadata),
+        ))
+    except Exception as exc:
+        logger.warning("event_emit_failed", tool=tool_name, error=str(exc))
 
 
 # ── Path resolution (shared) ──────────────────────────────────────────────────
@@ -85,16 +101,22 @@ def cap_read_repo_file(path: str) -> str:
     """
     candidate, err = _resolve_in_sources(path)
     if err:
+        _emit("read_file", EventType.Error, path=path, error=err)
         return f"Error: {err}"
     if not candidate.exists() or not candidate.is_file():
         repos = _list_indexed_repo_slugs()
         hint = f" Indexed repos: {', '.join(repos)}" if repos else ""
+        _emit("read_file", EventType.Error, path=path, error="file not found")
         return f"Error: file not found: {path}.{hint}"
     if candidate.stat().st_size > 500_000:
+        _emit("read_file", EventType.Error, path=path, error="file too large")
         return f"Error: file too large: {candidate.stat().st_size} bytes"
     try:
-        return candidate.read_text(encoding="utf-8")
+        content = candidate.read_text(encoding="utf-8")
+        _emit("read_file", EventType.FileRead, path=path, size=len(content))
+        return content
     except UnicodeDecodeError:
+        _emit("read_file", EventType.Error, path=path, error="not UTF-8")
         return f"Error: '{path}' is not a UTF-8 text file."
 
 
@@ -150,6 +172,7 @@ def cap_write_and_test(
     if not run_tests_after:
         written = ws.apply(proposal)
         ws.clear_backups()
+        _emit("write_file", EventType.FileWrite, file=file_path, tests_run=False)
         return {
             "written": written, "tests_run": False, "passed": None,
             "rolled_back": False, "summary": f"Wrote {file_path} (tests skipped)",
@@ -157,6 +180,8 @@ def cap_write_and_test(
         }
 
     result, written, rolled = apply_patch_and_test(ws, proposal, test_path=test_path)
+    _emit("apply_patch", EventType.PatchApplied,
+          file=file_path, passed=result.passed, rolled_back=rolled)
     return {
         "written": written,
         "tests_run": True,
@@ -174,6 +199,9 @@ def cap_run_tests(workspace_root: str, test_path: str = "") -> dict[str, Any]:
     """Run pytest in a workspace and return the result."""
     from agent.workspace.test_runner import run_tests
     r = run_tests(workspace_root, test_path)
+    _emit("run_tests", EventType.TestRun,
+          workspace=workspace_root, test_path=test_path,
+          passed=r.passed, exit_code=r.exit_code, duration_s=r.duration_s)
     return {
         "passed": r.passed,
         "exit_code": r.exit_code,
@@ -194,6 +222,8 @@ def cap_retrieve_context(query: str, k: int = 5, repos: str = "") -> str:
         return "No repository index found."
     repo_filter = [r.strip() for r in repos.split(",") if r.strip()] or None
     chunks = store.search(query, k=k, repos=repo_filter)
+    _emit("search_repository", EventType.RepositorySearch,
+          query=query, k=k, repos=repos, results=len(chunks))
     if not chunks:
         return "No relevant context found."
     return "\n\n".join(
@@ -211,6 +241,9 @@ def cap_review_code(code: str, language: str = "python", context: str = "") -> d
     from review.reviewer import Reviewer
     reviewer = Reviewer()
     r = reviewer.review(code, language=language, context=context)
+    _emit("review_code", EventType.ReviewRun,
+          language=language, score=r.score, risk=r.risk,
+          issues_count=len(r.issues))
     return {
         "score": r.score,
         "risk": r.risk,
