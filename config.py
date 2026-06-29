@@ -57,6 +57,12 @@ if Field is not None:
         # Requires ENABLE_RUN_MANAGER=true. Off by default.
         enable_planner_stack: bool = Field(default=False, alias="ENABLE_PLANNER_STACK")
 
+        # Architecture V2.1, Phase 4A: enrich PlannerStack with structural repo analysis.
+        # Off by default. No UI or LangGraph changes.
+        enable_repository_intelligence: bool = Field(
+            default=False, alias="ENABLE_REPOSITORY_INTELLIGENCE"
+        )
+
 else:
 
     @dataclass(slots=True)
@@ -84,6 +90,9 @@ else:
         enable_run_manager: bool = os.getenv("ENABLE_RUN_MANAGER", "false").lower() == "true"
         enable_context_manager: bool = os.getenv("ENABLE_CONTEXT_MANAGER", "false").lower() == "true"
         enable_planner_stack: bool = os.getenv("ENABLE_PLANNER_STACK", "false").lower() == "true"
+        enable_repository_intelligence: bool = (
+            os.getenv("ENABLE_REPOSITORY_INTELLIGENCE", "false").lower() == "true"
+        )
 
 
 @lru_cache(maxsize=1)

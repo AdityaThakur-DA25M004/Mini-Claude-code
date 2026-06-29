@@ -43,6 +43,7 @@ from agent.planning.reflection import ReflectionEngine, ReflectionProvider
 from agent.planning.scheduler import SchedulerProvider, SequentialScheduler
 from agent.planning.task_decomposer import TaskDecomposer
 from agent.planning.verification_gate import VerificationGate
+from agent.repository.providers import RepositoryProvider
 
 if TYPE_CHECKING:
     from agent.run_manager.execution import ExecutionEngine
@@ -71,6 +72,7 @@ class PlannerStack:
         verification_gate: VerificationGate | None = None,
         event_bus: EventBus | None = None,
         session_id_provider: Callable[[], str] | None = None,
+        repository_provider: RepositoryProvider | None = None,
     ) -> None:
         self._goal_planner      = goal_planner      or GoalPlanner()
         self._task_decomposer   = task_decomposer   or TaskDecomposer()
@@ -81,6 +83,7 @@ class PlannerStack:
         self._verification_gate = verification_gate or VerificationGate()
         self._bus               = event_bus         or get_event_bus()
         self._session_id_provider = session_id_provider or get_session_id
+        self._repository_provider = repository_provider  # None when flag is off
 
     # ── public API ───────────────────────────────────────────────────────────
 
@@ -120,6 +123,7 @@ class PlannerStack:
         )
 
         execution_plan = self._execution_planner.plan(goal, tasks)
+        execution_plan = self._enrich_plan(execution_plan)
         elapsed_ms = (time.perf_counter() - t0) * 1000
         self._emit(
             sid, EventType.ExecutionPlanCreated,
@@ -187,6 +191,32 @@ class PlannerStack:
         )
 
     # ── internals ────────────────────────────────────────────────────────────
+
+    def _enrich_plan(self, plan: ExecutionPlan) -> ExecutionPlan:
+        """Merge repository intelligence into plan.metadata (best-effort, never throws)."""
+        if self._repository_provider is None:
+            return plan
+        try:
+            repo_map = self._repository_provider.get_repository_map()
+            new_meta = {
+                **plan.metadata,
+                "repository_map": {
+                    "map_id":        repo_map.map_id,
+                    "total_files":   repo_map.total_files,
+                    "total_symbols": repo_map.total_symbols,
+                    "sections": [
+                        {
+                            "title":       s.title,
+                            "description": s.description,
+                            "files":       list(s.files),
+                        }
+                        for s in repo_map.sections
+                    ],
+                },
+            }
+            return plan.model_copy(update={"metadata": new_meta})
+        except Exception:
+            return plan
 
     def _emit(self, session_id: str, event_type: EventType, **payload: Any) -> None:
         try:

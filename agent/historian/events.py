@@ -49,6 +49,13 @@ class EventType(str, enum.Enum):
     ReflectionCompleted = "ReflectionCompleted"
     VerificationGateEvaluated = "VerificationGateEvaluated"
 
+    # Repository Intelligence events (Architecture V2.1, Phase 4A).
+    RepositoryParsed = "RepositoryParsed"
+    RepositoryMapped = "RepositoryMapped"
+    SymbolIndexed = "SymbolIndexed"
+    ImpactAnalyzed = "ImpactAnalyzed"
+    RepositoryRanked = "RepositoryRanked"
+
 
 class Event(BaseModel):
     """A single recorded event — the atom of the Historian's timeline.

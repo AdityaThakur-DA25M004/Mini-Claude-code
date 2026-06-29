@@ -83,6 +83,9 @@ class TestEvent:
             "PlanningStarted", "GoalCreated", "TasksDecomposed",
             "ExecutionPlanCreated", "RecoveryPlanCreated",
             "ReflectionCompleted", "VerificationGateEvaluated",
+            # Repository Intelligence events (Architecture V2.1, Phase 4A).
+            "RepositoryParsed", "RepositoryMapped", "SymbolIndexed",
+            "ImpactAnalyzed", "RepositoryRanked",
         }
         actual = {e.value for e in EventType}
         assert actual == expected
