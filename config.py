@@ -63,6 +63,13 @@ if Field is not None:
             default=False, alias="ENABLE_REPOSITORY_INTELLIGENCE"
         )
 
+        # Architecture V2.1, Phase 4B: incremental index manager.
+        # Off by default. When enabled, parse_repository() detects changes and
+        # rebuilds only affected files rather than the entire repository.
+        enable_incremental_indexing: bool = Field(
+            default=False, alias="ENABLE_INCREMENTAL_INDEXING"
+        )
+
 else:
 
     @dataclass(slots=True)
@@ -92,6 +99,9 @@ else:
         enable_planner_stack: bool = os.getenv("ENABLE_PLANNER_STACK", "false").lower() == "true"
         enable_repository_intelligence: bool = (
             os.getenv("ENABLE_REPOSITORY_INTELLIGENCE", "false").lower() == "true"
+        )
+        enable_incremental_indexing: bool = (
+            os.getenv("ENABLE_INCREMENTAL_INDEXING", "false").lower() == "true"
         )
 
 

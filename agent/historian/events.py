@@ -56,6 +56,16 @@ class EventType(str, enum.Enum):
     ImpactAnalyzed = "ImpactAnalyzed"
     RepositoryRanked = "RepositoryRanked"
 
+    # Incremental Index Manager events (Architecture V2.1, Phase 4B).
+    RepositoryScanStarted = "RepositoryScanStarted"
+    RepositoryScanCompleted = "RepositoryScanCompleted"
+    FilesChanged = "FilesChanged"
+    IncrementalRebuildStarted = "IncrementalRebuildStarted"
+    IncrementalRebuildCompleted = "IncrementalRebuildCompleted"
+    CacheHit = "CacheHit"
+    CacheMiss = "CacheMiss"
+    ManifestUpdated = "ManifestUpdated"
+
 
 class Event(BaseModel):
     """A single recorded event — the atom of the Historian's timeline.

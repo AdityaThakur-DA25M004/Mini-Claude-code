@@ -86,6 +86,10 @@ class TestEvent:
             # Repository Intelligence events (Architecture V2.1, Phase 4A).
             "RepositoryParsed", "RepositoryMapped", "SymbolIndexed",
             "ImpactAnalyzed", "RepositoryRanked",
+            # Incremental Index Manager events (Architecture V2.1, Phase 4B).
+            "RepositoryScanStarted", "RepositoryScanCompleted",
+            "FilesChanged", "IncrementalRebuildStarted", "IncrementalRebuildCompleted",
+            "CacheHit", "CacheMiss", "ManifestUpdated",
         }
         actual = {e.value for e in EventType}
         assert actual == expected

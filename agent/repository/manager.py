@@ -18,6 +18,7 @@ from agent.historian.bus import get_event_bus
 from agent.historian.context import get_session_id
 from agent.historian.events import Event, EventBus, EventType
 from agent.repository.cache import InMemoryRepositoryCache
+from agent.repository.index.index_manager import IndexManager
 from agent.repository.call_graph import CallGraph
 from agent.repository.dependency_graph import DependencyGraph
 from agent.repository.exceptions import ManagerError
@@ -62,11 +63,13 @@ class RepositoryManager:
         cache: InMemoryRepositoryCache | None = None,
         event_bus: EventBus | None = None,
         session_id_provider: Callable[[], str] | None = None,
+        index_manager: IndexManager | None = None,
     ) -> None:
-        self._parser   = parser or PythonParser()
-        self._cache    = cache  or InMemoryRepositoryCache()
-        self._bus      = event_bus or get_event_bus()
-        self._sid      = session_id_provider or get_session_id
+        self._parser        = parser or PythonParser()
+        self._cache         = cache  or InMemoryRepositoryCache()
+        self._bus           = event_bus or get_event_bus()
+        self._sid           = session_id_provider or get_session_id
+        self._index_manager = index_manager  # None = incremental indexing disabled
 
     # ── parsing ───────────────────────────────────────────────────────────────
 
@@ -84,6 +87,29 @@ class RepositoryManager:
         t0 = time.perf_counter()
         root_path = Path(root).resolve()
 
+        # ── Incremental path (ENABLE_INCREMENTAL_INDEXING=true) ───────────────
+        if self._index_manager is not None:
+            old_snapshot = self._cache.get_snapshot()
+            snapshot, _ = self._index_manager.update(
+                root_path,
+                old_snapshot,
+                correlation_id=correlation_id,
+                include_tests=include_tests,
+            )
+            self._cache.put_snapshot(snapshot)
+            elapsed_ms = (time.perf_counter() - t0) * 1000
+            self._emit(
+                EventType.RepositoryParsed,
+                root=str(root_path),
+                files=len(snapshot.files),
+                symbols=snapshot.total_symbols,
+                elapsed_ms=round(elapsed_ms, 2),
+                correlation_id=correlation_id,
+                incremental=True,
+            )
+            return snapshot
+
+        # ── Full-scan path (default; flag off) ────────────────────────────────
         py_files = self._discover(root_path, include_tests=include_tests)
         files: list[RepositoryFile] = []
         for f in py_files:
