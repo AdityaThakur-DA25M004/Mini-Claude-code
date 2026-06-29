@@ -307,9 +307,23 @@ def _run_chat_turn(prompt: str, use_rag: bool, target_placeholder: Any = None,
             if target_placeholder is not None:
                 target_placeholder.markdown(content or "_(no response)_")
 
-    # Flag off: run the engine directly (behavior unchanged). Flag on: bracket it
-    # with the Run Manager lifecycle (UI -> RunManager -> LangGraph -> RunManager).
-    if settings.enable_run_manager:
+    # Flag off: run the engine directly (behavior unchanged).
+    # ENABLE_PLANNER_STACK=true: PlannerStack owns transitions (requires RunManager).
+    # ENABLE_RUN_MANAGER=true only: RunManager brackets, DefaultExecutionStrategy.
+    if settings.enable_planner_stack and settings.enable_run_manager:
+        from agent.planning import get_planner_stack
+        from agent.run_manager import get_run_manager
+
+        strategy = get_planner_stack().create_execution_strategy(
+            prompt, correlation_id=session_id
+        )
+        get_run_manager().execute(
+            "chat: " + prompt,
+            executor=_engine,
+            execution_strategy=strategy,
+            session_id=session_id,
+        )
+    elif settings.enable_run_manager:
         from agent.run_manager import get_run_manager
 
         get_run_manager().execute(

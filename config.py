@@ -53,6 +53,10 @@ if Field is not None:
         # Off by default — existing prompt-assembly behavior is unchanged.
         enable_context_manager: bool = Field(default=False, alias="ENABLE_CONTEXT_MANAGER")
 
+        # Architecture V2.1, Phase 3: route turns through the Planner Stack.
+        # Requires ENABLE_RUN_MANAGER=true. Off by default.
+        enable_planner_stack: bool = Field(default=False, alias="ENABLE_PLANNER_STACK")
+
 else:
 
     @dataclass(slots=True)
@@ -79,6 +83,7 @@ else:
         retry_base_delay: float = float(os.getenv("RETRY_BASE_DELAY", "1.0"))
         enable_run_manager: bool = os.getenv("ENABLE_RUN_MANAGER", "false").lower() == "true"
         enable_context_manager: bool = os.getenv("ENABLE_CONTEXT_MANAGER", "false").lower() == "true"
+        enable_planner_stack: bool = os.getenv("ENABLE_PLANNER_STACK", "false").lower() == "true"
 
 
 @lru_cache(maxsize=1)

@@ -79,6 +79,10 @@ class TestEvent:
             # Context Manager events (Architecture V2.1, Phase 2).
             "ContextBuildStarted", "ContextBuilt", "ContextCompressed",
             "ContextCacheHit", "ContextCacheMiss",
+            # Planner Stack events (Architecture V2.1, Phase 3).
+            "PlanningStarted", "GoalCreated", "TasksDecomposed",
+            "ExecutionPlanCreated", "RecoveryPlanCreated",
+            "ReflectionCompleted", "VerificationGateEvaluated",
         }
         actual = {e.value for e in EventType}
         assert actual == expected

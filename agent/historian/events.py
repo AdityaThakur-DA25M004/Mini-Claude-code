@@ -40,6 +40,15 @@ class EventType(str, enum.Enum):
     ContextCacheHit = "ContextCacheHit"
     ContextCacheMiss = "ContextCacheMiss"
 
+    # Planner Stack events emitted by PlannerStack (Architecture V2.1, Phase 3).
+    PlanningStarted = "PlanningStarted"
+    GoalCreated = "GoalCreated"
+    TasksDecomposed = "TasksDecomposed"
+    ExecutionPlanCreated = "ExecutionPlanCreated"
+    RecoveryPlanCreated = "RecoveryPlanCreated"
+    ReflectionCompleted = "ReflectionCompleted"
+    VerificationGateEvaluated = "VerificationGateEvaluated"
+
 
 class Event(BaseModel):
     """A single recorded event — the atom of the Historian's timeline.
