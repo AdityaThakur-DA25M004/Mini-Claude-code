@@ -45,6 +45,10 @@ if Field is not None:
         retry_max_attempts: int = Field(default=5, alias="RETRY_MAX_ATTEMPTS")
         retry_base_delay: float = Field(default=1.0, alias="RETRY_BASE_DELAY")
 
+        # Architecture V2.1, Phase 1: route turns through the durable Run Manager.
+        # Off by default — existing UI/CLI/LangGraph behavior is unchanged.
+        enable_run_manager: bool = Field(default=False, alias="ENABLE_RUN_MANAGER")
+
 else:
 
     @dataclass(slots=True)
@@ -69,6 +73,7 @@ else:
         log_level: str = os.getenv("LOG_LEVEL", "INFO")
         retry_max_attempts: int = int(os.getenv("RETRY_MAX_ATTEMPTS", "5"))
         retry_base_delay: float = float(os.getenv("RETRY_BASE_DELAY", "1.0"))
+        enable_run_manager: bool = os.getenv("ENABLE_RUN_MANAGER", "false").lower() == "true"
 
 
 @lru_cache(maxsize=1)

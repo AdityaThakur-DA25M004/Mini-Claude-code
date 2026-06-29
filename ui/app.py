@@ -33,6 +33,8 @@ from retrieval.repo_summary import (
     load_all_summaries,
     load_summary,
 )
+from agent.historian.context import set_session_id
+from agent.historian.instance import get_historian
 from review.reviewer import Reviewer
 from review.test_generator import TestGenerator
 
@@ -74,6 +76,10 @@ with st.sidebar:
     else:
         st.caption("📂 Index: none — use Repository tab")
 
+# ── Historian (must be initialized before any tab processes events) ───────────
+set_session_id(session_id)
+historian = get_historian()
+
 if "turn_count" not in st.session_state:
     st.session_state.turn_count = 0
 if "total_latency" not in st.session_state:
@@ -88,8 +94,8 @@ def _refresh_stats() -> None:
 
 _refresh_stats()
 
-tabs = st.tabs(["Chat", "Repository", "Review", "Evals", "Runs", "Files", "PR Bot", "Help"])
-tab_chat, tab_repo, tab_review, tab_evals, tab_runs, tab_files, tab_pr, tab_help = tabs
+tabs = st.tabs(["Chat", "Repository", "Review", "Evals", "Runs", "Files", "PR Bot", "Historian", "Help"])
+tab_chat, tab_repo, tab_review, tab_evals, tab_runs, tab_files, tab_pr, tab_historian, tab_help = tabs
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -220,7 +226,13 @@ def _run_chat_turn(prompt: str, use_rag: bool, target_placeholder: Any = None,
 
     t0 = time.perf_counter()
     content = ""
+    streamed = False
+    result = None
 
+    # The existing graph execution path, unchanged, factored into a closure so
+    # the Run Manager can bracket it when ENABLE_RUN_MANAGER is on. The closure
+    # mutates `content`, `streamed`, and `result` for the cost logic below.
+    #
     # Stream tokens live into `target_placeholder` if one was supplied, else
     # fall back to a blocking invoke. Streaming uses graph.stream(stream_mode=
     # "messages"), which yields (message_chunk, metadata) tuples as tokens arrive.
@@ -231,55 +243,67 @@ def _run_chat_turn(prompt: str, use_rag: bool, target_placeholder: Any = None,
     #   - never accumulate tool-role messages (those are raw file dumps), and
     #   - reset the accumulator whenever a tool result arrives, so narration and
     #     file contents from earlier in the loop don't prepend to the answer.
-    streamed = False
-    if target_placeholder is not None and hasattr(graph, "stream"):
-        try:
-            acc = ""
-            saw_any = False
-            for chunk, _meta in graph.stream(
-                {"messages": graph_messages, "correction_count": 0},
-                stream_mode="messages",
-            ):
-                ctype = getattr(chunk, "type", None)
-                if isinstance(chunk, dict):
-                    ctype = chunk.get("role", ctype)
+    def _engine() -> None:
+        nonlocal content, streamed, result
+        if target_placeholder is not None and hasattr(graph, "stream"):
+            try:
+                acc = ""
+                saw_any = False
+                for chunk, _meta in graph.stream(
+                    {"messages": graph_messages, "correction_count": 0},
+                    stream_mode="messages",
+                ):
+                    ctype = getattr(chunk, "type", None)
+                    if isinstance(chunk, dict):
+                        ctype = chunk.get("role", ctype)
 
-                # A tool result just came back → the model is about to produce a
-                # fresh turn. Discard everything streamed so far (narration/file
-                # dumps) and start clean.
-                if ctype == "tool":
-                    acc = ""
-                    continue
+                    # A tool result just came back → the model is about to produce
+                    # a fresh turn. Discard everything streamed so far
+                    # (narration/file dumps) and start clean.
+                    if ctype == "tool":
+                        acc = ""
+                        continue
 
-                # Only accumulate genuine assistant TEXT (skip tool_use args).
-                if ctype in ("ai", "assistant", None):
-                    piece = _content(chunk)
-                    if piece:
-                        acc += piece
-                        saw_any = True
-                        target_placeholder.markdown(acc + " ▌")
+                    # Only accumulate genuine assistant TEXT (skip tool_use args).
+                    if ctype in ("ai", "assistant", None):
+                        piece = _content(chunk)
+                        if piece:
+                            acc += piece
+                            saw_any = True
+                            target_placeholder.markdown(acc + " ▌")
 
-            if saw_any and acc.strip():
-                content = acc.strip()
-                target_placeholder.markdown(content)
-                streamed = True
-        except Exception:
-            content = ""
+                if saw_any and acc.strip():
+                    content = acc.strip()
+                    target_placeholder.markdown(content)
+                    streamed = True
+            except Exception:
+                content = ""
 
-    if not streamed:
-        try:
-            result = graph.invoke({"messages": graph_messages, "correction_count": 0})
-            returned_messages = result.get("messages", graph_messages)
-            for m in reversed(returned_messages):
-                if _is_assistant_text(m):
-                    content = _content(m)
-                    break
-            if not content:
-                content = _content(returned_messages[-1]) if returned_messages else ""
-        except Exception as exc:
-            content = f"Error: {exc}"
-        if target_placeholder is not None:
-            target_placeholder.markdown(content or "_(no response)_")
+        if not streamed:
+            try:
+                result = graph.invoke({"messages": graph_messages, "correction_count": 0})
+                returned_messages = result.get("messages", graph_messages)
+                for m in reversed(returned_messages):
+                    if _is_assistant_text(m):
+                        content = _content(m)
+                        break
+                if not content:
+                    content = _content(returned_messages[-1]) if returned_messages else ""
+            except Exception as exc:
+                content = f"Error: {exc}"
+            if target_placeholder is not None:
+                target_placeholder.markdown(content or "_(no response)_")
+
+    # Flag off: run the engine directly (behavior unchanged). Flag on: bracket it
+    # with the Run Manager lifecycle (UI -> RunManager -> LangGraph -> RunManager).
+    if settings.enable_run_manager:
+        from agent.run_manager import get_run_manager
+
+        get_run_manager().execute(
+            "chat: " + prompt, executor=_engine, session_id=session_id
+        )
+    else:
+        _engine()
 
     latency = time.perf_counter() - t0
 
@@ -624,6 +648,65 @@ with tab_pr:
                                metadata={"posted": result.posted})
             except Exception as exc:
                 st.error(f"PR review failed: {exc}")
+
+
+# ══ Historian ════════════════════════════════════════════════════════════════
+with tab_historian:
+    st.subheader("Development Historian")
+    st.caption("Passive observer of coding activity — records events, never edits code.")
+
+    hist_tabs = st.tabs(["Timeline", "Summary", "Why Changed", "Resume", "Progress"])
+
+    with hist_tabs[0]:
+        tl_limit = st.slider("Max events", 10, 100, 30, key="tl_limit")
+        tl = historian.timeline(session_id=session_id, limit=tl_limit)
+        if tl:
+            st.dataframe(
+                [
+                    {
+                        "time": time.strftime("%H:%M:%S", time.localtime(e["timestamp"])),
+                        "event": e["event_type"],
+                        "tool": e["tool_name"],
+                        "details": json.dumps(e["metadata"], default=str)[:120],
+                    }
+                    for e in tl
+                ],
+                use_container_width=True,
+            )
+        else:
+            st.info("No events recorded yet for this session.")
+
+    with hist_tabs[1]:
+        summary_text = historian.get_summary(session_id=session_id)
+        st.text(summary_text)
+
+    with hist_tabs[2]:
+        file_query = st.text_input("File path", placeholder="auth.py", key="why_file")
+        if file_query:
+            result = historian.why_changed(file_query, session_id=session_id)
+            st.text(result)
+
+    with hist_tabs[3]:
+        resume_data = historian.resume(session_id)
+        st.metric("Total events", resume_data["total_events"])
+        if resume_data["modified_files"]:
+            st.write("**Modified files:**", ", ".join(resume_data["modified_files"]))
+        if resume_data["open_issues"]:
+            st.write("**Open issues:**")
+            for issue in resume_data["open_issues"]:
+                st.write(f"- {issue}")
+        st.text(resume_data["summary"])
+
+    with hist_tabs[4]:
+        progress = historian.feature_progress(session_id)
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Files modified", len(progress["files_modified"]))
+        c2.metric("Tests passed", progress["tests_passed"])
+        c3.metric("Tests failed", progress["tests_failed"])
+        c4.metric("Errors", progress["errors"])
+        mc1, mc2 = st.columns(2)
+        mc1.metric("Searches", progress["searches"])
+        mc2.metric("Reviews", progress["reviews"])
 
 
 # ══ Help ══════════════════════════════════════════════════════════════════════

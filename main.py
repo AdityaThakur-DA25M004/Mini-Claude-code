@@ -13,6 +13,7 @@ except Exception:
             return input(prompt)
 
 from agent.graph import graph
+from config import settings
 from utils.logger import get_logger
 
 console = Console()
@@ -30,7 +31,18 @@ def main() -> None:
         if text.lower() in {"exit", "quit"}:
             break
         messages.append({"role": "user", "content": text})
-        state = graph.invoke({"messages": messages, "correction_count": 0})
+
+        def _invoke() -> dict:
+            return graph.invoke({"messages": messages, "correction_count": 0})
+
+        # Flag off: call the graph directly (unchanged). Flag on: bracket the
+        # same call with the Run Manager lifecycle (UI -> RunManager -> graph).
+        if settings.enable_run_manager:
+            from agent.run_manager import get_run_manager
+
+            state = get_run_manager().execute("chat: " + text, executor=_invoke)
+        else:
+            state = _invoke()
         messages = state.get("messages", messages)
         last = messages[-1]
         content = last.get("content") if isinstance(last, dict) else getattr(last, "content", str(last))

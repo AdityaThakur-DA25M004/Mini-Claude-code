@@ -1,0 +1,76 @@
+"""Typed Event model and EventBus for the Development Historian."""
+
+from __future__ import annotations
+
+import enum
+import time
+from typing import Any, Callable
+
+from pydantic import BaseModel, Field
+
+
+class EventType(str, enum.Enum):
+    """All event types the Historian can record (per docs/historian.md)."""
+
+    RepositorySearch = "RepositorySearch"
+    FileRead = "FileRead"
+    FileWrite = "FileWrite"
+    PatchApplied = "PatchApplied"
+    TestRun = "TestRun"
+    ReviewRun = "ReviewRun"
+    Error = "Error"
+    Retry = "Retry"
+    SummaryCreated = "SummaryCreated"
+    ArchitectureDecision = "ArchitectureDecision"
+
+    # Run lifecycle events emitted by the Run Manager (Architecture V2.1, Phase 1).
+    RunCreated = "RunCreated"
+    RunStateChanged = "RunStateChanged"
+    RunCheckpointed = "RunCheckpointed"
+    RunResumed = "RunResumed"
+    RunPaused = "RunPaused"
+    RunCancelled = "RunCancelled"
+    RunCompleted = "RunCompleted"
+    RunFailed = "RunFailed"
+
+
+class Event(BaseModel):
+    """A single recorded event — the atom of the Historian's timeline.
+
+    Fields match docs/historian.md exactly:
+      timestamp, session_id, tool_name, event_type, metadata.
+    """
+
+    timestamp: float = Field(default_factory=time.time)
+    session_id: str
+    tool_name: str
+    event_type: EventType
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+Subscriber = Callable[[Event], None]
+
+
+class EventBus:
+    """Simple synchronous publish/subscribe bus.
+
+    Tools publish events here; the Historian (and any future observers)
+    subscribe. No tool ever calls the Historian directly — the bus is the
+    only coupling point (per AGENTS.md).
+    """
+
+    def __init__(self) -> None:
+        self._subscribers: list[Subscriber] = []
+
+    def subscribe(self, callback: Subscriber) -> None:
+        """Register a subscriber to receive all future events."""
+        self._subscribers.append(callback)
+
+    def unsubscribe(self, callback: Subscriber) -> None:
+        """Remove a previously registered subscriber."""
+        self._subscribers = [s for s in self._subscribers if s != callback]
+
+    def publish(self, event: Event) -> None:
+        """Deliver an event to every registered subscriber."""
+        for subscriber in self._subscribers:
+            subscriber(event)
