@@ -76,6 +76,9 @@ class TestEvent:
             # Run lifecycle events (Architecture V2.1, Phase 1).
             "RunCreated", "RunStateChanged", "RunCheckpointed", "RunResumed",
             "RunPaused", "RunCancelled", "RunCompleted", "RunFailed",
+            # Context Manager events (Architecture V2.1, Phase 2).
+            "ContextBuildStarted", "ContextBuilt", "ContextCompressed",
+            "ContextCacheHit", "ContextCacheMiss",
         }
         actual = {e.value for e in EventType}
         assert actual == expected

@@ -216,13 +216,26 @@ def _run_chat_turn(prompt: str, use_rag: bool, target_placeholder: Any = None,
     if use_rag:
         context_text, rag_status = _retrieve_context(prompt, scope=scope)
         if context_text:
-            graph_messages[-1] = {
-                "role": "user",
-                "content": (
-                    "Use the following repository context to answer:\n\n"
-                    f"{context_text}\n\n---\n\nQuestion: {prompt}"
-                ),
-            }
+            if settings.enable_context_manager:
+                from agent.context import ContextPurpose, get_context_manager
+                bundle = get_context_manager().build_context(
+                    prompt,
+                    purpose=ContextPurpose.Chat,
+                    run_id="",
+                    session_id=session_id,
+                    conversation=list(st.session_state.messages[:-1]),
+                    retrieval_text=context_text,
+                    retrieval_query=prompt,
+                )
+                graph_messages[-1] = {"role": "user", "content": bundle.assembled_prompt}
+            else:
+                graph_messages[-1] = {
+                    "role": "user",
+                    "content": (
+                        "Use the following repository context to answer:\n\n"
+                        f"{context_text}\n\n---\n\nQuestion: {prompt}"
+                    ),
+                }
 
     t0 = time.perf_counter()
     content = ""

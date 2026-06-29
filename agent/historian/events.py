@@ -33,6 +33,13 @@ class EventType(str, enum.Enum):
     RunCompleted = "RunCompleted"
     RunFailed = "RunFailed"
 
+    # Context Manager events emitted by ContextManager (Architecture V2.1, Phase 2).
+    ContextBuildStarted = "ContextBuildStarted"
+    ContextBuilt = "ContextBuilt"
+    ContextCompressed = "ContextCompressed"
+    ContextCacheHit = "ContextCacheHit"
+    ContextCacheMiss = "ContextCacheMiss"
+
 
 class Event(BaseModel):
     """A single recorded event — the atom of the Historian's timeline.

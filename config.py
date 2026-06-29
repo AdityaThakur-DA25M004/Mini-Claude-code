@@ -49,6 +49,10 @@ if Field is not None:
         # Off by default — existing UI/CLI/LangGraph behavior is unchanged.
         enable_run_manager: bool = Field(default=False, alias="ENABLE_RUN_MANAGER")
 
+        # Architecture V2.1, Phase 2: delegate prompt assembly to ContextManager.
+        # Off by default — existing prompt-assembly behavior is unchanged.
+        enable_context_manager: bool = Field(default=False, alias="ENABLE_CONTEXT_MANAGER")
+
 else:
 
     @dataclass(slots=True)
@@ -74,6 +78,7 @@ else:
         retry_max_attempts: int = int(os.getenv("RETRY_MAX_ATTEMPTS", "5"))
         retry_base_delay: float = float(os.getenv("RETRY_BASE_DELAY", "1.0"))
         enable_run_manager: bool = os.getenv("ENABLE_RUN_MANAGER", "false").lower() == "true"
+        enable_context_manager: bool = os.getenv("ENABLE_CONTEXT_MANAGER", "false").lower() == "true"
 
 
 @lru_cache(maxsize=1)
