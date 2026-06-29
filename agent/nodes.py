@@ -132,7 +132,32 @@ def call_tools(state: AgentState) -> dict[str, Any]:
         call_id = call.get("id", "")
         logger.info("tool_dispatch", tool=name)
 
-        if name not in by_name:
+        if settings.enable_tool_orchestrator:
+            # Route through the Tool Orchestrator when the flag is on.
+            # Falls back to direct dispatch for unregistered tools.
+            from agent.tools.exceptions import ToolNotFoundError  # noqa: PLC0415
+            from agent.tools.orchestrator import get_tool_orchestrator  # noqa: PLC0415
+
+            orchestrator = get_tool_orchestrator()
+            if orchestrator.get_registry().lookup_by_name(name) is not None:
+                try:
+                    result = orchestrator.execute(name, args, correlation_id=call_id)
+                except Exception as exc:
+                    logger.error("tool_orchestrator_failed", tool=name, error=str(exc))
+                    result = f"Error executing tool '{name}': {exc}"
+            elif name not in by_name:
+                logger.warning("tool_unknown", tool=name, available=list(by_name))
+                result = f"Error: unknown tool '{name}'. Available tools: {', '.join(by_name)}"
+            else:
+                try:
+                    tool_fn = by_name[name]
+                    result = (
+                        tool_fn.invoke(args) if hasattr(tool_fn, "invoke") else tool_fn(**args)
+                    )
+                except Exception as exc:
+                    logger.error("tool_failed", tool=name, error=str(exc))
+                    result = f"Error executing tool '{name}': {exc}"
+        elif name not in by_name:
             # Model hallucinated a tool name — return an error result instead of crashing
             logger.warning("tool_unknown", tool=name, available=list(by_name))
             result = f"Error: unknown tool '{name}'. Available tools: {', '.join(by_name)}"

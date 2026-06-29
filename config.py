@@ -70,6 +70,13 @@ if Field is not None:
             default=False, alias="ENABLE_INCREMENTAL_INDEXING"
         )
 
+        # Architecture V2.1, Phase 5: Tool Orchestrator.
+        # Off by default. When enabled, call_tools routes every invocation through
+        # the ToolOrchestrator pipeline (policy, selection, scheduling, recovery).
+        enable_tool_orchestrator: bool = Field(
+            default=False, alias="ENABLE_TOOL_ORCHESTRATOR"
+        )
+
 else:
 
     @dataclass(slots=True)
@@ -102,6 +109,9 @@ else:
         )
         enable_incremental_indexing: bool = (
             os.getenv("ENABLE_INCREMENTAL_INDEXING", "false").lower() == "true"
+        )
+        enable_tool_orchestrator: bool = (
+            os.getenv("ENABLE_TOOL_ORCHESTRATOR", "false").lower() == "true"
         )
 
 

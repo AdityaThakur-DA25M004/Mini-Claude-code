@@ -90,6 +90,10 @@ class TestEvent:
             "RepositoryScanStarted", "RepositoryScanCompleted",
             "FilesChanged", "IncrementalRebuildStarted", "IncrementalRebuildCompleted",
             "CacheHit", "CacheMiss", "ManifestUpdated",
+            # Tool Orchestrator events (Architecture V2.1, Phase 5).
+            "ToolRegistered", "ToolSelected", "ToolExecutionStarted",
+            "ToolExecutionCompleted", "ToolExecutionFailed",
+            "ToolRecovered", "ToolPolicyRejected",
         }
         actual = {e.value for e in EventType}
         assert actual == expected

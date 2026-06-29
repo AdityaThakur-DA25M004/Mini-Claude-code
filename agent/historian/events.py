@@ -66,6 +66,15 @@ class EventType(str, enum.Enum):
     CacheMiss = "CacheMiss"
     ManifestUpdated = "ManifestUpdated"
 
+    # Tool Orchestrator events (Architecture V2.1, Phase 5).
+    ToolRegistered = "ToolRegistered"
+    ToolSelected = "ToolSelected"
+    ToolExecutionStarted = "ToolExecutionStarted"
+    ToolExecutionCompleted = "ToolExecutionCompleted"
+    ToolExecutionFailed = "ToolExecutionFailed"
+    ToolRecovered = "ToolRecovered"
+    ToolPolicyRejected = "ToolPolicyRejected"
+
 
 class Event(BaseModel):
     """A single recorded event — the atom of the Historian's timeline.
