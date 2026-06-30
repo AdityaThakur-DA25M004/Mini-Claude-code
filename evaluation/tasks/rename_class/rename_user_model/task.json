@@ -1,0 +1,9 @@
+{
+  "id": "rename_user_model",
+  "category": "rename",
+  "description": "Rename the class UserModel to AppUser throughout the codebase. Update all imports, type hints, and factory functions that reference UserModel.",
+  "difficulty": "easy",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["rename", "model", "class"]
+}

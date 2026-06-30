@@ -1,0 +1,9 @@
+{
+  "id": "document_api",
+  "category": "documentation",
+  "description": "Add Google-style docstrings to the PaymentProcessor class. Document the class itself, __init__, process_payment(amount, currency, card_token), refund(transaction_id, amount), and get_transaction_status(transaction_id). Include Args, Returns, and Raises sections.",
+  "difficulty": "easy",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["docs", "docstrings", "api", "google-style"]
+}

@@ -1,0 +1,5 @@
+{
+  "success": true,
+  "keywords": ["SettingsManager", "get_settings_manager"],
+  "notes": "ConfigManager renamed to SettingsManager with backward-compat alias"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "refactor_nested_loops",
+  "category": "refactor",
+  "description": "Replace the O(n^2) nested loop in build_index() with a dict comprehension. The current code iterates over items twice to build a name→item mapping. Replace with a single-pass {item.name: item for item in items} expression.",
+  "difficulty": "easy",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["refactor", "performance", "dict-comprehension"]
+}

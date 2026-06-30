@@ -1,0 +1,9 @@
+{
+  "id": "rename_settings_manager",
+  "category": "rename",
+  "description": "Rename ConfigManager to SettingsManager. Update all usages in UI, CLI, and test modules. Preserve the singleton get_config_manager() function by adding a get_settings_manager() alias.",
+  "difficulty": "medium",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["rename", "config", "singleton"]
+}

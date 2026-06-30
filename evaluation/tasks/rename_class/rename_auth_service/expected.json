@@ -1,0 +1,5 @@
+{
+  "success": true,
+  "keywords": ["AuthManager", "renamed"],
+  "notes": "All references to AuthenticationService should be replaced with AuthManager"
+}

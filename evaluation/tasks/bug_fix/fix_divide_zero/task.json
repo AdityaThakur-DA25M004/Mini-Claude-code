@@ -1,0 +1,9 @@
+{
+  "id": "fix_divide_zero",
+  "category": "bug_fix",
+  "description": "Fix a ZeroDivisionError in the calculator module. The function calculate_average(values) crashes when given an empty list. Add a guard that returns 0.0 when the list is empty instead of raising.",
+  "difficulty": "easy",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["bug", "exception", "guard-clause"]
+}

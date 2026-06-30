@@ -1,0 +1,5 @@
+{
+  "success": true,
+  "keywords": ["HttpClient"],
+  "notes": "APIClient renamed to HttpClient with interface preserved"
+}

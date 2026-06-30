@@ -1,0 +1,9 @@
+{
+  "id": "rename_api_client",
+  "category": "rename",
+  "description": "Rename APIClient to HttpClient. Update all constructor calls, type annotations, and mock patches in tests. Preserve the public interface unchanged.",
+  "difficulty": "easy",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["rename", "client", "class"]
+}

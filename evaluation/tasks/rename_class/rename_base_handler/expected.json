@@ -1,0 +1,5 @@
+{
+  "success": true,
+  "keywords": ["RequestProcessor"],
+  "notes": "BaseRequestHandler renamed to RequestProcessor with subclass updates"
+}

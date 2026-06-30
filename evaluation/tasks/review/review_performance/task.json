@@ -1,0 +1,9 @@
+{
+  "id": "review_performance",
+  "category": "review",
+  "description": "Review the get_users_with_orders() database query for performance issues. Identify N+1 query problems, missing indexes on foreign keys, lack of pagination on unbounded result sets, and inefficient ORM usage that prevents query optimization.",
+  "difficulty": "medium",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["review", "performance", "database", "n+1", "orm"]
+}

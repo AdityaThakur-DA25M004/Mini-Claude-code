@@ -1,0 +1,9 @@
+{
+  "id": "rename_base_handler",
+  "category": "rename",
+  "description": "Rename BaseRequestHandler to RequestProcessor. Update all subclasses, super() calls, and any isinstance() checks that reference the old name.",
+  "difficulty": "medium",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["rename", "base-class", "inheritance"]
+}

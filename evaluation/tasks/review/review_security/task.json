@@ -1,0 +1,9 @@
+{
+  "id": "review_security",
+  "category": "review",
+  "description": "Review the login endpoint for security vulnerabilities. Check for: SQL injection risks in the username parameter, missing rate limiting, plaintext password comparison instead of hash verification, missing HTTPS enforcement, and overly verbose error messages that reveal user existence.",
+  "difficulty": "medium",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["review", "security", "authentication", "owasp"]
+}

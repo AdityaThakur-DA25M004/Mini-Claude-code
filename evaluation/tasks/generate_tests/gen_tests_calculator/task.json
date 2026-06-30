@@ -1,0 +1,9 @@
+{
+  "id": "gen_tests_calculator",
+  "category": "generate_tests",
+  "description": "Generate pytest tests for a Calculator class with add, subtract, multiply, divide methods. Cover: basic operations, divide by zero raises ZeroDivisionError, float precision, and chained operations.",
+  "difficulty": "easy",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["testing", "calculator", "pytest", "generate"]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "fix_async_race",
+  "category": "bug_fix",
+  "description": "Fix a race condition in a worker queue. Two async workers both check queue.empty() before calling queue.get(), causing one to block indefinitely. Replace the pattern with asyncio.Queue.get_nowait() inside a try/except QueueEmpty block.",
+  "difficulty": "medium",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["bug", "async", "race-condition", "queue"]
+}

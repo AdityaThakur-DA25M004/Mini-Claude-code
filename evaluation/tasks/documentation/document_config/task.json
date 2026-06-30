@@ -1,0 +1,9 @@
+{
+  "id": "document_config",
+  "category": "documentation",
+  "description": "Document all configuration options in the settings module. For each setting, add an inline comment explaining: purpose, valid values, default, and any environment variable override. Also add a module-level docstring summarizing the configuration system.",
+  "difficulty": "easy",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["docs", "config", "comments", "settings"]
+}

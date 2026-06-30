@@ -1,0 +1,9 @@
+{
+  "id": "fix_null_check",
+  "category": "bug_fix",
+  "description": "Fix an AttributeError caused by a missing None check. The function get_user_email(user) calls user.profile.email without checking if user.profile is None. Add the None guard and return an empty string as fallback.",
+  "difficulty": "easy",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["bug", "null-check", "attribute-error"]
+}

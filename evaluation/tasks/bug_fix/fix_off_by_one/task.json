@@ -1,0 +1,9 @@
+{
+  "id": "fix_off_by_one",
+  "category": "bug_fix",
+  "description": "Fix an off-by-one error in the pagination module. The function get_page(items, page, page_size) returns the wrong slice because it uses page instead of page-1 as the base index. Fix it so page=1 returns items[0:page_size].",
+  "difficulty": "easy",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["bug", "off-by-one", "pagination"]
+}

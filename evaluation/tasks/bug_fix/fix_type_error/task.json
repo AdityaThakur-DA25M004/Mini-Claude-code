@@ -1,0 +1,9 @@
+{
+  "id": "fix_type_error",
+  "category": "bug_fix",
+  "description": "Fix a TypeError in the data aggregator. The function aggregate(records) calls sum(records) but records can be an empty list or contain None values. Filter out None values and return 0 for empty input.",
+  "difficulty": "easy",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["bug", "type-error", "filter", "none"]
+}

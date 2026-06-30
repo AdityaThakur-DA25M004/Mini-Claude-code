@@ -1,0 +1,9 @@
+{
+  "id": "gen_tests_parser",
+  "category": "generate_tests",
+  "description": "Generate pytest tests for a CSV parser class. Cover: parsing a valid CSV returns correct row count, empty file returns empty list, file with missing columns raises ParseError, unicode characters are handled correctly.",
+  "difficulty": "medium",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["testing", "csv", "parser", "generate"]
+}

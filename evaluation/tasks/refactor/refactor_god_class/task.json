@@ -1,0 +1,9 @@
+{
+  "id": "refactor_god_class",
+  "category": "refactor",
+  "description": "Split the DataManager god class into two focused classes: DataReader (with read, load, fetch methods) and DataWriter (with write, save, flush methods). DataManager should remain as a thin facade delegating to both.",
+  "difficulty": "hard",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["refactor", "split-class", "separation-of-concerns"]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "gen_tests_auth",
+  "category": "generate_tests",
+  "description": "Generate pytest tests for AuthService.login(username, password). Cover: successful login returns a token, wrong password raises AuthError, non-existent user raises UserNotFoundError, empty username raises ValueError.",
+  "difficulty": "medium",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["testing", "auth", "pytest", "generate"]
+}

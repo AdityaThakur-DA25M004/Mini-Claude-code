@@ -1,0 +1,9 @@
+{
+  "id": "refactor_long_method",
+  "category": "refactor",
+  "description": "Decompose the 100-line process_order() function into smaller, single-responsibility functions. Extract: validate_order(), calculate_totals(), apply_discounts(), and dispatch_notification(). Each extracted function should have a single clear purpose.",
+  "difficulty": "medium",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["refactor", "extract-method", "single-responsibility"]
+}

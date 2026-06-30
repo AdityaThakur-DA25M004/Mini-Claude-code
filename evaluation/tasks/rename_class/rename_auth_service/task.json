@@ -1,0 +1,9 @@
+{
+  "id": "rename_auth_service",
+  "category": "rename",
+  "description": "Rename the class AuthenticationService to AuthManager in the codebase. Update all references, imports, and docstrings. Ensure no broken references remain.",
+  "difficulty": "easy",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "tags": ["rename", "class", "refactor"]
+}
