@@ -6,8 +6,8 @@ import pytest
 
 from agent.tools.capabilities import ToolCapabilityKind
 from agent.tools.exceptions import RegistryError, ToolNotFoundError
-from agent.tools.models import Tool, ToolPriority
-from agent.tools.policies import DEFAULT_POLICY, ToolPolicy
+from agent.tools.models import Tool
+from agent.tools.policies import ToolPolicy
 from agent.tools.registry import ToolRegistry
 
 

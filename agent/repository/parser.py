@@ -9,9 +9,8 @@ from __future__ import annotations
 import ast
 import time
 from pathlib import Path
-from typing import Any, Protocol, runtime_checkable
+from typing import Protocol, runtime_checkable
 
-from agent.repository.exceptions import ParseError
 from agent.repository.models import (
     CallEdge,
     ImportEdge,
@@ -177,7 +176,7 @@ class PythonParser:
         )
 
         for node in ast.iter_child_nodes(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
                 syms.append(
                     self._function_sym(node, module_name, file_path, correlation_id, parent=None)
                 )
@@ -186,7 +185,7 @@ class PythonParser:
                     self._class_sym(node, module_name, file_path, correlation_id)
                 )
                 for child in ast.iter_child_nodes(node):
-                    if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef):
                         syms.append(
                             self._function_sym(
                                 child, module_name, file_path, correlation_id, parent=node.name
@@ -207,7 +206,7 @@ class PythonParser:
         qualname = ".".join(parts)
         kind = SymbolKind.Method if parent else SymbolKind.Function
         decorators = tuple(
-            ast.unparse(d) for d in node.decorator_list  # type: ignore[arg-type]
+            ast.unparse(d) for d in node.decorator_list
         )
         return RepositorySymbol(
             name=node.name,
@@ -231,7 +230,7 @@ class PythonParser:
     ) -> RepositorySymbol:
         qualname = f"{module_name}.{node.name}" if module_name else node.name
         decorators = tuple(
-            ast.unparse(d) for d in node.decorator_list  # type: ignore[arg-type]
+            ast.unparse(d) for d in node.decorator_list
         )
         return RepositorySymbol(
             name=node.name,

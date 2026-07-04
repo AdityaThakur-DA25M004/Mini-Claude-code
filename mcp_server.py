@@ -36,7 +36,7 @@ except Exception as exc:  # pragma: no cover
     raise SystemExit(
         "The 'mcp' package is required. Install with: pip install \"mcp[cli]\"\n"
         f"Import error: {exc}"
-    )
+    ) from exc
 
 from agent import capabilities as cap
 from agent.historian.instance import get_historian

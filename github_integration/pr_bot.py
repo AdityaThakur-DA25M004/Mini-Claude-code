@@ -19,12 +19,12 @@ to GitHub unless the caller opts in.
 from __future__ import annotations
 
 import re
-from collections import Counter, defaultdict
+from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
 from config import settings
-from review.reviewer import Issue, ReviewResult, Reviewer
+from review.reviewer import Issue, Reviewer, ReviewResult
 from utils.logger import get_logger
 from utils.retry import retry_api
 
@@ -347,7 +347,7 @@ class PRReviewBot:
             }],
         )
         return "\n".join(
-            block.text for block in msg.content
+            getattr(block, "text", "") for block in msg.content
             if getattr(block, "type", "") == "text"
         ).strip()
 

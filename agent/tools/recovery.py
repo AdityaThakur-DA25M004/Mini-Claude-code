@@ -6,8 +6,7 @@ optionally on the registry to find alternative tools.
 
 from __future__ import annotations
 
-from agent.tools.exceptions import RecoveryError
-from agent.tools.models import RecoveryAction, RecoveryStrategy, ToolCapabilityKind, ToolFailure
+from agent.tools.models import RecoveryAction, RecoveryStrategy, ToolFailure
 
 
 class RecoveryHandler:
@@ -24,7 +23,7 @@ class RecoveryHandler:
     def handle(
         self,
         failure: ToolFailure,
-        registry: "ToolRegistry | None" = None,  # type: ignore[name-defined]  # noqa: F821
+        registry: ToolRegistry | None = None,  # type: ignore[name-defined]  # noqa: F821
     ) -> RecoveryStrategy:
         """Return the :class:`RecoveryStrategy` for ``failure``.
 
@@ -71,7 +70,7 @@ class RecoveryHandler:
     @staticmethod
     def _alternative_or_escalate(
         failure: ToolFailure,
-        registry: "ToolRegistry | None",  # type: ignore[name-defined]  # noqa: F821
+        registry: ToolRegistry | None,  # type: ignore[name-defined]  # noqa: F821
     ) -> RecoveryStrategy:
         """Try to find an alternative tool with the same capability."""
         if registry is None:

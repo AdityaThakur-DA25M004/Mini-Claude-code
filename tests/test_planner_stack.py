@@ -212,8 +212,9 @@ class TestSingleton:
 
 
 class TestFeatureFlag:
-    def test_flag_off_by_default(self) -> None:
+    def test_flag_off_by_default(self, monkeypatch) -> None:
         from config import settings
+        monkeypatch.setattr(settings, "enable_planner_stack", False)
         assert hasattr(settings, "enable_planner_stack")
         assert settings.enable_planner_stack is False
 

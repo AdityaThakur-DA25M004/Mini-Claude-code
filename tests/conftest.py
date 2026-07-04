@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Generator
 from pathlib import Path
-from typing import Generator
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -11,7 +11,6 @@ import pytest
 from agent.state import AgentState
 from retrieval.chunker import CodeChunk
 from retrieval.store import VectorStore
-
 
 # ── Code fixtures ─────────────────────────────────────────────────────────────
 

@@ -69,7 +69,8 @@ def load_manifest(index_dir: str | Path) -> dict:
     if not p.exists():
         return {"repos": {}}
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
+        data: dict = json.loads(p.read_text(encoding="utf-8"))
+        return data
     except (OSError, json.JSONDecodeError):
         return {"repos": {}}
 

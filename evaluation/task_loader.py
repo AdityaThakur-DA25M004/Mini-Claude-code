@@ -14,6 +14,13 @@ from evaluation.models import EvalTask
 TASKS_DIR: Path = Path(__file__).parent / "tasks"
 
 
+def _resolve_repository(data: dict, task_json_path: Path) -> dict:
+    """Resolve repository path to absolute, relative to the task.json directory."""
+    repo_rel = data.get("repository", "./repository")
+    repo_abs = (task_json_path.parent / repo_rel).resolve()
+    return {**data, "repository": str(repo_abs)}
+
+
 def load_task(task_id: str, tasks_dir: Path = TASKS_DIR) -> EvalTask:
     """Load a single task by ``id`` field.  Raises FileNotFoundError if missing."""
     for path in sorted(tasks_dir.rglob("task.json")):
@@ -22,7 +29,7 @@ def load_task(task_id: str, tasks_dir: Path = TASKS_DIR) -> EvalTask:
         except Exception:
             continue
         if data.get("id") == task_id:
-            return EvalTask(**data)
+            return EvalTask(**_resolve_repository(data, path))
     raise FileNotFoundError(f"Task '{task_id}' not found under {tasks_dir}")
 
 
@@ -32,7 +39,7 @@ def load_all_tasks(tasks_dir: Path = TASKS_DIR) -> list[EvalTask]:
     for path in sorted(tasks_dir.rglob("task.json")):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-            tasks.append(EvalTask(**data))
+            tasks.append(EvalTask(**_resolve_repository(data, path)))
         except Exception:
             continue
     return tasks

@@ -11,19 +11,20 @@ Singleton pattern mirrors ``agent/historian/instance.py`` and
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from agent.historian.bus import get_event_bus
 from agent.historian.context import get_session_id
 from agent.historian.events import Event, EventBus, EventType
 from agent.repository.cache import InMemoryRepositoryCache
-from agent.repository.index.index_manager import IndexManager
 from agent.repository.call_graph import CallGraph
 from agent.repository.dependency_graph import DependencyGraph
 from agent.repository.exceptions import ManagerError
 from agent.repository.impact import ImpactAnalyzer
 from agent.repository.import_graph import ImportGraph
+from agent.repository.index.index_manager import IndexManager
 from agent.repository.models import (
     ImpactReport,
     RepositoryFile,

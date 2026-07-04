@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from retrieval.chunker import CodeChunk
+from typing import Any
+
 from config import settings
+from retrieval.chunker import CodeChunk
 
 
 class CrossEncoderReranker:
@@ -11,7 +13,7 @@ class CrossEncoderReranker:
 
     def __init__(self, model_name: str | None = None) -> None:
         self.model_name = model_name or settings.reranker_model
-        self._model = None
+        self._model: Any = None
 
     def _load_model(self):
         if self._model is None:

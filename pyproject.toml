@@ -36,6 +36,10 @@ warn_unused_ignores = true
 no_implicit_optional = true
 check_untyped_defs = true
 ignore_missing_imports = true
+# Benchmark task fixtures under evaluation/tasks/**/repository/ are intentionally
+# messy sample repos (the agent's job is to fix them) and are gitignored, so they
+# must not be type-checked.
+exclude = "evaluation/tasks/.*/repository/"
 
 [tool.coverage.run]
 branch = true

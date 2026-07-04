@@ -20,7 +20,8 @@ class MetricsTracker:
 
         if self.result_path is None:
             raise ValueError("result_path is required")
-        return json.loads(Path(self.result_path).read_text(encoding="utf-8"))
+        data: dict[str, Any] = json.loads(Path(self.result_path).read_text(encoding="utf-8"))
+        return data
 
     def summarize(self, result: dict[str, Any] | None = None) -> dict[str, Any]:
         """Return summary metrics."""

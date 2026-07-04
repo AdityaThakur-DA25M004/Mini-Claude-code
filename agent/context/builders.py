@@ -18,7 +18,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent.context.budgeting import estimate
-from agent.context.models import ContextItem, ContextSource, TokenBudget
+from agent.context.models import ContextItem, ContextSource
 
 
 class SystemPromptBuilder:

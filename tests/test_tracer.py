@@ -10,7 +10,6 @@ from agent.historian.bus import EventBus
 from agent.historian.events import Event, EventType
 from evaluation.tracer import EvalTracer
 
-
 # ── helpers ───────────────────────────────────────────────────────────────────
 
 

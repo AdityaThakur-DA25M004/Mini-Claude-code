@@ -15,7 +15,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from agent.tools.capabilities import ToolCapabilityKind
 
-
 # ── ID factories ──────────────────────────────────────────────────────────────
 
 def _uid(prefix: str) -> str:

@@ -12,8 +12,6 @@ a unified-diff preview and can be rolled back.
 from __future__ import annotations
 
 import difflib
-import shutil
-import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 

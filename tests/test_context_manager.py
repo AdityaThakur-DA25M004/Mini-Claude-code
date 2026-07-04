@@ -8,14 +8,12 @@ from agent.context.cache import InMemoryContextCache
 from agent.context.compressor import NoCompression, SimpleCompression
 from agent.context.manager import ContextManager, get_context_manager, reset_context_manager
 from agent.context.models import ContextBundle, ContextPurpose, ContextSource
+from agent.context.provenance import collect_provenance
 from agent.context.providers import (
     CallableRetrievalProvider,
-    NoopMemoryProvider,
-    NoopRetrievalProvider,
     StaticMemoryProvider,
     StaticPromptProvider,
 )
-from agent.context.provenance import collect_provenance
 from agent.historian.bus import get_event_bus, reset_event_bus
 from agent.historian.context import set_session_id
 from agent.historian.events import Event, EventType

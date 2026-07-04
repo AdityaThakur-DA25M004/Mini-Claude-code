@@ -38,7 +38,7 @@ class ProvenanceEntry(BaseModel):
     content_preview: str = ""
 
     @classmethod
-    def from_item(cls, item: ContextItem) -> "ProvenanceEntry":
+    def from_item(cls, item: ContextItem) -> ProvenanceEntry:
         return cls(
             source_type=item.source_type,
             source_id=item.source_id,

@@ -13,8 +13,6 @@ both the in-app agent and external MCP clients get it.
 
 from __future__ import annotations
 
-import json
-import re
 from pathlib import Path
 from typing import Any
 
@@ -94,13 +92,25 @@ def _list_indexed_repo_slugs() -> list[str]:
 # FILESYSTEM (read) — sandboxed to indexed repo sources
 # ═══════════════════════════════════════════════════════════════════════════════
 def cap_read_repo_file(path: str) -> str:
-    """Read a UTF-8 text file from an indexed repository.
+    """Read a UTF-8 text file.
 
-    path format: '<owner>__<name>/relative/path'. Confined to the indexed
-    sources directory — cannot read arbitrary host files.
+    Tries CWD first (for local task repos), then falls back to the indexed
+    repo store (path format: '<owner>__<name>/relative/path').
     """
+    # CWD fallback — used when agent is chdir'd into a task repository
+    cwd_candidate = (Path.cwd() / path).resolve()
+    if cwd_candidate.is_file():
+        try:
+            content = cwd_candidate.read_text(encoding="utf-8")
+            _emit("read_file", EventType.FileRead, path=path, size=len(content))
+            return content
+        except UnicodeDecodeError:
+            _emit("read_file", EventType.Error, path=path, error="not UTF-8")
+            return f"Error: '{path}' is not a UTF-8 text file."
+
+    # Indexed repo store fallback
     candidate, err = _resolve_in_sources(path)
-    if err:
+    if err or candidate is None:
         _emit("read_file", EventType.Error, path=path, error=err)
         return f"Error: {err}"
     if not candidate.exists() or not candidate.is_file():
@@ -129,7 +139,7 @@ def cap_list_repo_files(subdir: str = "") -> str:
         return ("Indexed repositories (use as path prefixes):\n" + "\n".join(repos)
                 if repos else "(no repositories indexed)")
     base, err = _resolve_in_sources(subdir)
-    if err:
+    if err or base is None:
         return f"Error: {err}"
     if not base.exists():
         return f"Error: path not found: {subdir}"
@@ -145,6 +155,33 @@ def cap_list_repo_files(subdir: str = "") -> str:
             out.append("… (truncated)")
             break
     return "\n".join(out) if out else "(no files)"
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# FILESYSTEM (direct edit) — write a file in the current working directory
+# ═══════════════════════════════════════════════════════════════════════════════
+def cap_edit_file(file_path: str, content: str) -> str:
+    """Write *content* to *file_path* (relative to CWD). Creates parent dirs.
+
+    Confined to CWD — path traversal (../) is rejected.
+    Returns a short status string.
+    """
+    cwd = Path.cwd().resolve()
+    target = (cwd / file_path).resolve()
+    try:
+        target.relative_to(cwd)
+    except ValueError:
+        err = f"'{file_path}' resolves outside the working directory."
+        _emit("edit_file", EventType.Error, path=file_path, error=err)
+        return f"Error: {err}"
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+        _emit("edit_file", EventType.FileWrite, path=file_path, size=len(content))
+        return f"OK: wrote {len(content)} chars to {file_path}"
+    except Exception as exc:
+        _emit("edit_file", EventType.Error, path=file_path, error=str(exc))
+        return f"Error: {exc}"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -164,7 +201,7 @@ def cap_write_and_test(
     uses, exposed as one call.
     """
     from agent.workspace.patcher import Workspace
-    from agent.workspace.test_runner import apply_patch_and_test, run_tests
+    from agent.workspace.test_runner import apply_patch_and_test
 
     ws = Workspace(workspace_root)
     proposal = ws.propose_patch({file_path: content}, summary=f"Edit {file_path}")
@@ -302,6 +339,7 @@ def cap_review_pr(
 CAPABILITIES = {
     "read_repo_file": cap_read_repo_file,
     "list_repo_files": cap_list_repo_files,
+    "edit_file": cap_edit_file,
     "write_and_test": cap_write_and_test,
     "run_tests": cap_run_tests,
     "retrieve_context": cap_retrieve_context,

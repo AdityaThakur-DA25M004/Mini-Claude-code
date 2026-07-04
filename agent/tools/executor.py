@@ -6,7 +6,8 @@ No retry logic lives here — that belongs to RecoveryHandler.
 from __future__ import annotations
 
 import time
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from agent.tools.exceptions import ToolExecutionError, ToolTimeoutError
 from agent.tools.models import ToolExecution, ToolExecutionResult, ToolInvocation
@@ -88,7 +89,7 @@ class ToolExecutor:
                 future = pool.submit(callable, **args)
             try:
                 return future.result(timeout=timeout)
-            except concurrent.futures.TimeoutError:
+            except concurrent.futures.TimeoutError as err:
                 raise ToolTimeoutError(
                     f"Execution timed out after {timeout:.1f}s"
-                )
+                ) from err

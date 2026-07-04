@@ -2,16 +2,12 @@
 
 from __future__ import annotations
 
-import pytest
-
 from agent.context.budgeting import allocate
 from agent.context.compressor import NoCompression, SimpleCompression
 from agent.context.models import (
-    CompressionResult,
     ContextItem,
     ContextPurpose,
     ContextSource,
-    TokenBudget,
 )
 
 

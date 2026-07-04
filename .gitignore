@@ -17,3 +17,11 @@ evals/results/*.png
 *.zip
 repo_index/
 tmp/
+
+# Evaluation run artifacts — keep the directory (via .gitkeep), ignore per-run output.
+runs/*/
+# Local benchmark task fixtures materialised under each task's repository/.
+evaluation/tasks/**/repository/
+# Scratch workspaces created at runtime by the Files tab / patcher.
+workspace/
+workspace_demo/

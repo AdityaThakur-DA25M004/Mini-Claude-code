@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from config import settings
 
@@ -55,7 +55,7 @@ def chunk_file(file_path: str, file_content: str, language: str, repo: str = "")
         lines = file_content.splitlines()
         chunks: list[CodeChunk] = []
         for node in tree.body:
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
                 start = node.lineno
                 end = getattr(node, "end_lineno", node.lineno)
                 kind = "class" if isinstance(node, ast.ClassDef) else "function"

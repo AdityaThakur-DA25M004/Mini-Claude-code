@@ -11,9 +11,8 @@ import time
 import uuid
 
 from agent.planning.exceptions import TaskDecompositionError
-from agent.planning.models import Goal, Task, TaskStatus, TaskType
+from agent.planning.models import Goal, Task, TaskType
 from agent.planning.validators import validate_dag
-
 
 # Template definition:
 #   (TaskType, description, dep_indices, tool_candidates, risk_score)

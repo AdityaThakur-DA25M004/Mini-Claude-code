@@ -88,3 +88,35 @@ def cost_from_response(model: str, response: Any) -> float:
     """Convenience: extract usage from a response and return its dollar cost."""
     in_t, out_t = extract_usage(response)
     return cost_for_tokens(model, in_t, out_t)
+
+
+# ── Token / cost estimation helpers ──────────────────────────────────────────
+
+def estimate_tokens(text: str) -> int:
+    """Rough token count: ~4 characters per token (GPT/Claude heuristic)."""
+    if not text:
+        return 0
+    return max(1, len(text) // 4)
+
+
+class CostBreakdown:
+    """Token counts and dollar cost for an input+output pair."""
+
+    def __init__(self, input_tokens: int, output_tokens: int, cost_usd: float) -> None:
+        self.input_tokens = input_tokens
+        self.output_tokens = output_tokens
+        self.cost_usd = cost_usd
+
+    def __repr__(self) -> str:
+        return (
+            f"CostBreakdown(input={self.input_tokens}, "
+            f"output={self.output_tokens}, cost=${self.cost_usd:.6f})"
+        )
+
+
+def estimate_cost(model: str, input_text: str, output_text: str) -> CostBreakdown:
+    """Estimate cost for a model call given raw input and output text."""
+    in_tok = estimate_tokens(input_text)
+    out_tok = estimate_tokens(output_text)
+    usd = cost_for_tokens(model, in_tok, out_tok)
+    return CostBreakdown(input_tokens=in_tok, output_tokens=out_tok, cost_usd=usd)

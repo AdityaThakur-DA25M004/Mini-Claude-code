@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from agent.repository.models import ImportEdge, RepositoryFile, RepositorySnapshot
 from agent.repository.import_graph import ImportGraph
+from agent.repository.models import ImportEdge, RepositoryFile, RepositorySnapshot
 
 
 def _imp(src: str, tgt: str, names: tuple[str, ...] = ()) -> ImportEdge:

@@ -9,9 +9,9 @@ try:
     from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential_jitter
 except Exception:
     retry = None  # type: ignore[assignment]
-    retry_if_exception_type = None  # type: ignore[assignment]
-    stop_after_attempt = None  # type: ignore[assignment]
-    wait_exponential_jitter = None  # type: ignore[assignment]
+    retry_if_exception_type = None  # type: ignore[assignment,misc]
+    stop_after_attempt = None  # type: ignore[assignment,misc]
+    wait_exponential_jitter = None  # type: ignore[assignment,misc]
 
 from config import settings
 from utils.logger import get_logger

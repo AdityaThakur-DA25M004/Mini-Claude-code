@@ -25,7 +25,8 @@ Stack own the lifecycle transitions without modifying RunManager.
 from __future__ import annotations
 
 import time
-from typing import TYPE_CHECKING, Any, Callable
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 from agent.historian.bus import get_event_bus
 from agent.historian.context import get_session_id
@@ -35,8 +36,8 @@ from agent.planning.goal_planner import GoalPlanner, PlannerProvider
 from agent.planning.models import (
     ExecutionPlan,
     PlannerDecision,
-    TaskResult,
     Reflection,
+    TaskResult,
 )
 from agent.planning.recovery_planner import RecoveryPlanner, RecoveryProvider
 from agent.planning.reflection import ReflectionEngine, ReflectionProvider
@@ -182,7 +183,7 @@ class PlannerStack:
         *,
         correlation_id: str = "",
         metadata: dict[str, Any] | None = None,
-    ) -> "PlannerExecutionStrategy":
+    ) -> PlannerExecutionStrategy:
         """Return a RunManager-compatible ExecutionStrategy for this stack."""
         return PlannerExecutionStrategy(
             self, raw_input,
@@ -258,9 +259,9 @@ class PlannerExecutionStrategy:
 
     def execute(
         self,
-        run: "Run",
-        manager: "RunManager",
-        engine: "ExecutionEngine",
+        run: Run,
+        manager: RunManager,
+        engine: ExecutionEngine,
     ) -> Any:
         from agent.run_manager.models import RunState
 

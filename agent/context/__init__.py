@@ -8,6 +8,7 @@ See docs/architecture_review_v2_1.md and docs/implementation_specification_v2_1.
 
 from __future__ import annotations
 
+from agent.context.budgeting import allocate, estimate, rebalance
 from agent.context.builders import (
     AssemblyBuilder,
     ConversationBuilder,
@@ -15,7 +16,6 @@ from agent.context.builders import (
     RetrievalBuilder,
     SystemPromptBuilder,
 )
-from agent.context.budgeting import allocate, estimate, rebalance
 from agent.context.cache import (
     ContextCache,
     InMemoryContextCache,

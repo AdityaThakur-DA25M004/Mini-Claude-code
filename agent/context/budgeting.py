@@ -13,7 +13,6 @@ rebalance(budget, actual_usage)    -> TokenBudget   redistribute unused headroom
 from __future__ import annotations
 
 import math
-from typing import Any
 
 from agent.context.models import ContextPurpose, TokenBudget
 

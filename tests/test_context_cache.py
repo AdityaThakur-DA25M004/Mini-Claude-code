@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from agent.context.cache import InMemoryContextCache, build_cache_key
 from agent.context.models import ContextBundle, ContextPurpose
 

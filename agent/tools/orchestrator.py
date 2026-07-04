@@ -20,8 +20,8 @@ singleton pattern used by IndexManager and RunManager.
 
 from __future__ import annotations
 
-import time
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from agent.historian.bus import get_event_bus
 from agent.historian.context import get_session_id

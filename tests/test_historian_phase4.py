@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import time
 
-import pytest
-
 from agent.historian.events import Event, EventBus, EventType
 from agent.historian.service import Historian
 from agent.historian.storage import SQLiteStorage

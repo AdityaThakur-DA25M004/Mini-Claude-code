@@ -22,7 +22,8 @@ manager is fully testable without the UI.
 from __future__ import annotations
 
 import threading
-from typing import Any, Callable, TypeVar
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 from agent.historian.bus import get_event_bus
 from agent.historian.context import get_session_id
@@ -31,9 +32,9 @@ from agent.run_manager.cancellation import CancellationToken, RunCancelledError
 from agent.run_manager.checkpoint import make_checkpoint, restore_run
 from agent.run_manager.execution import (
     CallableExecutionEngine,
-    DefaultExecutionStrategy,
     ExecutionEngine,
     ExecutionStrategy,
+    ToolAwareExecutionStrategy,
 )
 from agent.run_manager.models import Run, RunCheckpoint, RunState
 from agent.run_manager.persistence import InMemoryRunStore, RunNotFoundError, RunStore
@@ -258,7 +259,8 @@ class RunManager:
 
         Pass either ``executor`` (a zero-arg callable wrapping the LangGraph call,
         wrapped in a default engine) or a full ``engine``. ``execution_strategy``
-        defaults to the coarse :class:`DefaultExecutionStrategy`; a later Planner
+        defaults to :class:`ToolAwareExecutionStrategy`, which drives phase
+        transitions from real tool activity and verifies test outcomes; the Planner
         Stack can inject its own to own the transitions. On cancellation the run
         is marked Cancelled; on any other error it is marked Failed; both re-raise.
         """
@@ -266,7 +268,7 @@ class RunManager:
             if executor is None:
                 raise ValueError("execute() requires either 'executor' or 'engine'")
             engine = CallableExecutionEngine(executor)
-        strategy = execution_strategy or DefaultExecutionStrategy()
+        strategy = execution_strategy or ToolAwareExecutionStrategy()
 
         run = self.create_run(goal, session_id=session_id, metadata=metadata)
         try:

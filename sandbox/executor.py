@@ -50,9 +50,9 @@ def _subprocess_limits() -> None:
     try:
         import resource
 
-        resource.setrlimit(resource.RLIMIT_NPROC, (64, 64))                 # max processes
-        resource.setrlimit(resource.RLIMIT_AS, (512 * 1024**2,) * 2)        # 512MB memory
-        resource.setrlimit(resource.RLIMIT_FSIZE, (16 * 1024**2,) * 2)      # 16MB max file
+        resource.setrlimit(resource.RLIMIT_NPROC, (64, 64))                 # type: ignore[attr-defined]  # POSIX-only; max processes
+        resource.setrlimit(resource.RLIMIT_AS, (512 * 1024**2,) * 2)        # type: ignore[attr-defined]  # POSIX-only; 512MB memory
+        resource.setrlimit(resource.RLIMIT_FSIZE, (16 * 1024**2,) * 2)      # type: ignore[attr-defined]  # POSIX-only; 16MB max file
     except Exception:
         pass  # Windows or restricted env — limits unavailable
 
@@ -83,7 +83,9 @@ def _run_subprocess(code: str, tests: str, timeout_s: int) -> ExecResult:
             return ExecResult(proc.stdout, proc.stderr, proc.returncode, time.perf_counter() - started)
         except subprocess.TimeoutExpired as exc:
             logger.warning("sandbox_timeout", timeout_s=timeout_s)
-            return ExecResult(exc.stdout or "", exc.stderr or "", 124, time.perf_counter() - started, True)
+            out = exc.stdout if isinstance(exc.stdout, str) else ""
+            err = exc.stderr if isinstance(exc.stderr, str) else ""
+            return ExecResult(out, err, 124, time.perf_counter() - started, True)
 
 
 def _run_docker(code: str, tests: str, timeout_s: int) -> ExecResult:

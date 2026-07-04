@@ -17,7 +17,7 @@ import json
 import sqlite3
 import threading
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Protocol
 
 from agent.run_manager.models import Run, RunCheckpoint
 

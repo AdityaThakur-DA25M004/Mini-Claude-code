@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from agent.tools.capabilities import ToolCapabilityKind
 from agent.tools.models import RecoveryAction, RecoveryStrategy, Tool, ToolFailure
 from agent.tools.recovery import RecoveryHandler

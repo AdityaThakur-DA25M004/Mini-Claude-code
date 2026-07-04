@@ -47,8 +47,8 @@ class RankingEngine:
         candidates: list[RepositorySymbol],
         *,
         task_type: str = "",
-        call_graph: "CallGraph | None" = None,
-        import_graph: "ImportGraph | None" = None,
+        call_graph: CallGraph | None = None,
+        import_graph: ImportGraph | None = None,
         semantic_scores: dict[str, float] | None = None,
     ) -> list[tuple[RepositorySymbol, float]]:
         """Return ``(symbol, score)`` pairs sorted descending by score.

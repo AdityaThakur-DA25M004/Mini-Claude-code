@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass, field
-from typing import Any, Callable
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
 
 from agent.tools.capabilities import BUILT_IN_CAPABILITIES, ToolCapabilityKind
 from agent.tools.exceptions import RegistryError, ToolNotFoundError
 from agent.tools.models import Tool, ToolPriority
-from agent.tools.policies import DEFAULT_POLICY, BUILT_IN_POLICIES, ToolPolicy
+from agent.tools.policies import BUILT_IN_POLICIES, DEFAULT_POLICY, ToolPolicy
 
 
 @dataclass

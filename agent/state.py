@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional, TypedDict
+from typing import Any, TypedDict
 
 
 class AgentState(TypedDict, total=False):
@@ -13,9 +13,9 @@ class AgentState(TypedDict, total=False):
     language: str
     rag_context: str
     correction_count: int
-    last_exec_result: Optional[dict[str, Any]]
+    last_exec_result: dict[str, Any] | None
     exec_history: list[dict[str, Any]]
-    review_result: Optional[dict[str, Any]]
+    review_result: dict[str, Any] | None
     metadata: dict[str, Any]
     session_id: str        # episodic memory session key (used by ui/app.py + memory.py)
     prompt_version: str    # which prompt YAML was used for this run

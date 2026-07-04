@@ -11,7 +11,6 @@ from agent.historian.context import set_session_id
 from agent.historian.events import Event, EventType
 from agent.run_manager.cancellation import CancellationToken, RunCancelledError
 from agent.run_manager.execution import (
-    CallableExecutionEngine,
     DefaultExecutionStrategy,
     ExecutionEngine,
 )

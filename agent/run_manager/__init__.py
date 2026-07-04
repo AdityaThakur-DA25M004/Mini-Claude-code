@@ -13,6 +13,7 @@ from agent.run_manager.execution import (
     DefaultExecutionStrategy,
     ExecutionEngine,
     ExecutionStrategy,
+    ToolAwareExecutionStrategy,
 )
 from agent.run_manager.manager import (
     RunManager,
@@ -59,4 +60,5 @@ __all__ = [
     "ExecutionStrategy",
     "CallableExecutionEngine",
     "DefaultExecutionStrategy",
+    "ToolAwareExecutionStrategy",
 ]

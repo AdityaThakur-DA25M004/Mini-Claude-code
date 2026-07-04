@@ -7,7 +7,7 @@ import asyncio
 import json
 import time
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -169,7 +169,7 @@ def update_leaderboard(result: EvalResult) -> Path:
         rows = []
     rows.append(
         {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "model": result.model,
             "prompt_version": result.prompt_version,
             "total": result.total,

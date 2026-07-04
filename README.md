@@ -1,9 +1,13 @@
 # Mini Claude Code
 
-[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
-[![Eval](https://github.com/OWNER/REPO/actions/workflows/eval.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/eval.yml)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
+![Tests](https://img.shields.io/badge/tests-867%20passing-brightgreen)
+
+<!-- CI/Eval status badges are intentionally omitted until this repo is pushed
+     to a GitHub remote. Add them back with the real OWNER/REPO slug once the
+     Actions workflows (.github/workflows/ci.yml, eval.yml) run remotely. -->
+
 
 Mini Claude Code is a LangGraph-based coding agent with repository retrieval,
 sandboxed execution, automated review/test generation, eval tracking, prompt
@@ -41,6 +45,34 @@ flowchart LR
     Agent --> Evals["HumanEval + leaderboard + cost"]
 ```
 
+## Architecture V2.1 pipeline (feature-flagged)
+
+On top of the base agent, six additive, backward-compatible subsystems can be
+enabled independently via environment variables. **Every flag defaults to
+`false`** — with all flags off, behavior is byte-identical to the base agent.
+Set them in `.env` or the environment.
+
+| Flag | Subsystem | What it does when `true` |
+|---|---|---|
+| `ENABLE_RUN_MANAGER` | Run Manager | Wraps each turn in a durable, state-machine-validated run lifecycle (SQLite-persisted, resumable). |
+| `ENABLE_CONTEXT_MANAGER` | Context Manager | Becomes the single owner of prompt assembly (system prompt + conversation + retrieval + memory under a token budget). |
+| `ENABLE_PLANNER_STACK` | Planner Stack | Decomposes the goal into an execution plan and appends a numbered, tool-hinted approach. Requires `ENABLE_RUN_MANAGER`. |
+| `ENABLE_REPOSITORY_INTELLIGENCE` | Repository Intelligence | Parses the working repo (AST symbol/import/call graphs) and appends a map of each file's key public symbols. |
+| `ENABLE_INCREMENTAL_INDEXING` | Incremental Index Manager | SHA-256 fingerprinting so `parse_repository()` rebuilds only changed files instead of the whole tree. |
+| `ENABLE_TOOL_ORCHESTRATOR` | Tool Orchestrator | Routes every tool call through a policy → selection → scheduling → recovery pipeline. |
+
+The repository-intelligence, planner, and context stages are applied through a
+single shared path — `agent/prompt_pipeline.py:assemble_agent_prompt` — used by
+both the CLI (`main.py`) and the evaluation runner, so the benchmark measures the
+exact prompt a production run builds.
+
+```bash
+# Example: enable the full planning pipeline for a CLI session
+ENABLE_RUN_MANAGER=true ENABLE_PLANNER_STACK=true \
+ENABLE_CONTEXT_MANAGER=true ENABLE_REPOSITORY_INTELLIGENCE=true \
+python main.py
+```
+
 ## Quickstart
 
 ```bash
@@ -70,7 +102,38 @@ make up                 # or: docker compose up --build
 make down
 ```
 
-## Evals
+## Evaluation
+
+This project ships **two complementary, intentionally separate** evaluation systems:
+
+| System | Package | Measures | How |
+|---|---|---|---|
+| **HumanEval benchmark** | `evals/` | Code-generation pass@1 across models | External OpenAI HumanEval problems, async, multi-model leaderboard |
+| **Agent-task suite** | `evaluation/` | End-to-end agent behavior | Runs each task through the **real `graph.invoke` production path** as a passive observer (bug-fix, refactor, rename, test-gen, documentation, review) |
+
+The agent-task suite is the stronger, more honest signal because it exercises the exact
+pipeline a production run uses — including the shared V2.1 enrichment path
+(`agent/prompt_pipeline.py:assemble_agent_prompt`). The HumanEval harness is a
+familiar external yardstick for cross-model comparison.
+
+### Agent-task suite (`evaluation/`)
+
+```bash
+# List tasks
+python -m evaluation.runner --list
+
+# Run one task through the real pipeline (writes trace/report artifacts under runs/)
+python -m evaluation.runner --task rename_auth_service --trace --report
+
+# Run every task, then print an aggregate category pass-rate table
+python -m evaluation.runner --report-aggregate
+```
+
+`--report-aggregate` prints a per-category pass-rate table (see
+`evaluation.report.aggregate_report`) and writes `runs/aggregate.json` you can commit as
+a baseline.
+
+### HumanEval benchmark (`evals/`)
 
 ```bash
 # Quick smoke (5 problems)
@@ -84,6 +147,10 @@ python -m evals.humaneval_runner --num_problems 164 --model gpt-4o
 python -c "from evals.metrics import MetricsTracker; print(MetricsTracker('evals/results/latest.json').summarize())"
 ```
 
+> `evals/leaderboard.json` currently holds a **placeholder** baseline. Run the harness
+> above with a real `ANTHROPIC_API_KEY`/`OPENAI_API_KEY` to populate genuine pass@1
+> numbers before quoting them.
+
 ## Prompt versioning
 
 ```bash
@@ -95,7 +162,19 @@ PROMPT_VERSION=code_gen_v2 make eval
 
 ## Resume bullet
 
-> Built a LangGraph coding agent achieving 71% HumanEval pass@1 (12pp above GPT-4-turbo baseline) with semantic repo retrieval (FAISS + cross-encoder reranking), Docker sandboxed execution, self-correcting TDD loop, async eval pipeline, prompt versioning, per-run cost tracking, LangSmith tracing, an event-driven Development Historian (EventBus → SQLite, incremental summaries, session resume), MCP server exposing 12+ tools to Claude Desktop/Cursor/VS Code, and CI/CD.
+> Built a LangGraph coding agent evaluated on an internal agent-task suite that runs
+> every task through the real production `graph.invoke` path (bug-fix, refactor, rename,
+> test-generation, documentation, review), with semantic repo retrieval (FAISS +
+> cross-encoder reranking), Docker sandboxed execution, a self-correcting TDD loop,
+> an async HumanEval pass@1 harness with a multi-model leaderboard, prompt versioning,
+> per-run cost tracking, LangSmith tracing, an event-driven Development Historian
+> (EventBus → SQLite, incremental summaries, session resume), and an MCP server exposing
+> 12+ tools to Claude Desktop/Cursor/VS Code.
+
+<sub>Note on numbers: quantitative pass-rates depend on the configured model and an
+`ANTHROPIC_API_KEY`. This repo ships the harnesses and a **placeholder** baseline in
+`evals/leaderboard.json` — run the evals yourself (see below) to populate real figures
+before quoting a percentage.</sub>
 
 
 ## Interactive agent features

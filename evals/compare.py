@@ -19,12 +19,12 @@ import asyncio
 import json
 import time
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from config import settings
-from evals.humaneval_runner import ProblemResult, run_problem, update_leaderboard
+from evals.humaneval_runner import ProblemResult, run_problem
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -145,7 +145,7 @@ async def compare(
     return CompareResult(
         models=ran_sorted,
         num_problems=num_problems,
-        timestamp=datetime.now(timezone.utc).isoformat(),
+        timestamp=datetime.now(UTC).isoformat(),
         winner=winner,
         margin_pp=margin,
     )

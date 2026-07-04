@@ -10,7 +10,6 @@ from typing import Any, Protocol, runtime_checkable
 from agent.planning.exceptions import GoalNormalizationError
 from agent.planning.models import Goal
 
-
 # Intent detection rules — first match wins (order matters for priority).
 _INTENT_RULES: list[tuple[str, re.Pattern[str]]] = [
     ("test",     re.compile(r"\b(tests?|spec|unit[\s_-]?tests?|write[\s_-]?tests?)\b", re.I)),

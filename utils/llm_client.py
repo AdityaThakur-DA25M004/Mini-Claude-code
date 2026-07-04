@@ -122,9 +122,10 @@ def _call_openai(prompt: str, system: str, model: str, max_tokens: int) -> LLMRe
     if not settings.openai_api_key:
         raise RuntimeError("OPENAI_API_KEY is not configured.")
     from openai import OpenAI
+    from openai.types.chat import ChatCompletionMessageParam
 
     client = OpenAI(api_key=settings.openai_api_key)
-    messages = []
+    messages: list[ChatCompletionMessageParam] = []
     if system:
         messages.append({"role": "system", "content": system})
     messages.append({"role": "user", "content": prompt})

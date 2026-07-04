@@ -15,10 +15,73 @@ from __future__ import annotations
 
 import html as _html
 import json
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
 from evaluation.models import EvalMetrics, EvalResult, EvalSummary, PipelineScores
+
+# ── aggregate (cross-task) reporting ────────────────────────────────────────────
+#
+# These are pure, module-level helpers so the top-line "how good is the agent"
+# number can be computed, tested, and printed without touching the live pipeline.
+
+
+def aggregate_report(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Aggregate per-task results into overall + per-category pass rates.
+
+    Each record must provide ``category`` and ``success`` (bool); ``overall_score``
+    (0–10 float) and ``task_id`` are used when present. The return value is a plain
+    dict suitable for JSON serialisation and for :func:`format_aggregate_report`.
+    """
+    by_cat: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for rec in records:
+        by_cat[str(rec.get("category", "uncategorized"))].append(rec)
+
+    def _bucket(items: list[dict[str, Any]]) -> dict[str, Any]:
+        total = len(items)
+        passed = sum(1 for r in items if r.get("success"))
+        scores = [float(r.get("overall_score", 0.0) or 0.0) for r in items]
+        return {
+            "total": total,
+            "passed": passed,
+            "pass_rate": round(passed / total, 4) if total else 0.0,
+            "avg_score": round(sum(scores) / total, 2) if total else 0.0,
+        }
+
+    categories = {cat: _bucket(items) for cat, items in sorted(by_cat.items())}
+    return {"overall": _bucket(list(records)), "by_category": categories}
+
+
+def format_aggregate_report(agg: dict[str, Any]) -> str:
+    """Render :func:`aggregate_report` output as a Markdown table."""
+    overall = agg.get("overall", {})
+    lines = [
+        "# Agent-Task Evaluation — Aggregate",
+        "",
+        "| Category | Passed | Total | Pass rate | Avg score |",
+        "|----------|--------|-------|-----------|-----------|",
+    ]
+    for cat, b in agg.get("by_category", {}).items():
+        lines.append(
+            f"| {cat} | {b['passed']} | {b['total']} | "
+            f"{b['pass_rate'] * 100:.1f}% | {b['avg_score']}/10 |"
+        )
+    lines.append(
+        f"| **Overall** | **{overall.get('passed', 0)}** | "
+        f"**{overall.get('total', 0)}** | "
+        f"**{overall.get('pass_rate', 0.0) * 100:.1f}%** | "
+        f"**{overall.get('avg_score', 0.0)}/10** |"
+    )
+    return "\n".join(lines)
+
+
+def write_aggregate(records: list[dict[str, Any]], path: Path) -> dict[str, Any]:
+    """Compute the aggregate, write it as JSON to *path*, and return it."""
+    agg = aggregate_report(records)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(agg, indent=2), encoding="utf-8")
+    return agg
 
 
 class ReportGenerator:
@@ -339,14 +402,27 @@ summary:hover{{text-decoration:underline}}
             except Exception:
                 existing = {}
 
-        runs = existing.get("runs", 0) + 1
-        successful = existing.get("successful", 0) + (1 if result.success else 0)
-        failed = existing.get("failed", 0) + (0 if result.success else 1)
-        total_cost = existing.get("total_estimated_cost", 0.0) + metrics.estimated_cost
+        runs = int(existing.get("runs", 0)) + 1
+        successful = int(existing.get("successful", 0)) + (1 if result.success else 0)
+        failed = int(existing.get("failed", 0)) + (0 if result.success else 1)
+        total_cost = float(existing.get("total_estimated_cost", 0.0)) + metrics.estimated_cost
         prev = runs - 1
 
         def _avg(key: str, new_val: float) -> float:
-            return (existing.get(key, 0.0) * prev + new_val) / runs
+            return (float(existing.get(key, 0.0)) * prev + new_val) / runs
+
+        # V2.1 scores are averaged only over runs where all pipeline stages were active
+        # (planning_score > 0 indicates V2.1 was wired in for that run)
+        v21_active = scores.planning_score > 0
+        v21_runs = int(existing.get("v21_runs", 0)) + (1 if v21_active else 0)
+        v21_prev = v21_runs - (1 if v21_active else 0)
+
+        def _v21_avg(key: str, new_val: float) -> float:
+            if v21_runs == 0:
+                return 0.0
+            if not v21_active:
+                return float(existing.get(key, 0.0))
+            return (float(existing.get(key, 0.0)) * v21_prev + new_val) / v21_runs
 
         summary = EvalSummary(
             runs=runs,
@@ -360,11 +436,13 @@ summary:hover{{text-decoration:underline}}
             ),
             total_estimated_cost=round(total_cost, 6),
             remaining_budget=round(pricing.remaining_budget(), 4),
-            planner_score=round(_avg("planner_score", scores.planning_score), 2),
-            repository_score=round(_avg("repository_score", scores.repository_score), 2),
-            context_score=round(_avg("context_score", scores.context_score), 2),
-            tool_score=round(_avg("tool_score", scores.tool_score), 2),
-            verification_score=round(_avg("verification_score", scores.verification_score), 2),
+            v21_active_since=existing.get("v21_active_since", ""),
+            v21_runs=v21_runs,
+            planner_score=round(_v21_avg("planner_score", scores.planning_score), 2),
+            repository_score=round(_v21_avg("repository_score", scores.repository_score), 2),
+            context_score=round(_v21_avg("context_score", scores.context_score), 2),
+            tool_score=round(_v21_avg("tool_score", scores.tool_score), 2),
+            verification_score=round(_v21_avg("verification_score", scores.verification_score), 2),
         )
         runs_dir.mkdir(parents=True, exist_ok=True)
         summary_path.write_text(

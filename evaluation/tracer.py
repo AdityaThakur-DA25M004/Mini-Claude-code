@@ -25,6 +25,7 @@ _STAGE_MAP: dict[str, tuple[str, str]] = {
     EventType.ToolExecutionStarted.value:    ("tool_execution",  "start"),
     EventType.ToolExecutionCompleted.value:  ("tool_execution",  "end"),
     EventType.ToolExecutionFailed.value:     ("tool_execution",  "end"),
+    EventType.TestRun.value:                 ("verification",    "point"),
 }
 
 KNOWN_STAGES = ["run_manager", "planning", "repository", "context", "tool_execution"]
@@ -97,6 +98,14 @@ class EvalTracer:
             if event.event_type == EventType.RepositoryParsed:
                 return int(event.metadata.get("files", 0))
         return 0
+
+    def tests_passed(self) -> bool:
+        """Return True if any TestRun or PatchApplied event recorded passed=True."""
+        for event in self._events:
+            if event.event_type in (EventType.TestRun, EventType.PatchApplied):
+                if event.metadata.get("passed") is True:
+                    return True
+        return False
 
     def build_stages(self) -> list[dict[str, Any]]:
         """Return a list of stage dicts for trace.json (start/end/duration/metadata)."""

@@ -11,7 +11,6 @@ from typing import Protocol, runtime_checkable
 
 from agent.planning.models import ExecutionPlan, Goal, RecoveryPlan, Task, TaskType
 
-
 # Default recovery strategy per task type.
 _STRATEGIES: dict[TaskType, str] = {
     TaskType.Locate:   "alternative",

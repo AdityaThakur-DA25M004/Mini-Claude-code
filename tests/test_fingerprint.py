@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import time
 
 import pytest
 
@@ -89,7 +88,6 @@ class TestContentChanged:
         content = b"x=1"
         old = self._fp(content, mtime=5.0, size=3)
         # Build a new fp with same mtime+size but corrupt hash to prove we skip comparison
-        import pydantic
         new = FileFingerprint(
             file_path="a.py",
             content_hash="deadbeef" * 8,  # wrong hash

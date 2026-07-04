@@ -116,6 +116,9 @@ class EvalSummary(BaseModel):
     average_completion_tokens: float = 0.0
     total_estimated_cost: float = 0.0
     remaining_budget: float = 4.0
+    # V2.1 era tracking: scores are averaged only over runs where V2.1 was active
+    v21_active_since: str = ""
+    v21_runs: int = 0
     planner_score: float = 0.0
     repository_score: float = 0.0
     context_score: float = 0.0

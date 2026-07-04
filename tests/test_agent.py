@@ -8,7 +8,6 @@ from agent.graph import graph
 from agent.nodes import call_model, should_continue
 from agent.tools import TOOLS
 
-
 # ── Graph integration ─────────────────────────────────────────────────────────
 
 def test_graph_invoke_returns_messages(sample_state, mock_chat_anthropic):
@@ -97,8 +96,9 @@ def test_scaffold_package_tool():
 
 def test_retrieve_context_no_store(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    import agent.tools as tools_mod
-    tools_mod._vector_store = None
+    import agent.capabilities as cap_mod
+    monkeypatch.setattr(cap_mod, "_vector_store", None)
+    monkeypatch.setattr(cap_mod, "_get_store", lambda: None)
     tool = next(t for t in TOOLS if getattr(t, "name", None) == "retrieve_context")
     result = tool.invoke({"query": "add function"})
     assert "no repository index" in result.lower() or "index" in result.lower()

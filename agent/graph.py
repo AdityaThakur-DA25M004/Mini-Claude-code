@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import os
 
-from config import settings
 from agent.nodes import call_model, call_tools, should_continue
 from agent.state import AgentState
+from config import settings
 
 if settings.langsmith_api_key:
     os.environ.setdefault("LANGCHAIN_TRACING_V2", "true")
@@ -30,9 +30,9 @@ except Exception:
 
         def invoke(self, state: AgentState) -> AgentState:
             updates = call_model(state)
-            return {**state, **updates}
+            return {**state, **updates}  # type: ignore[typeddict-item]
 
         def stream(self, state: AgentState):
             yield self.invoke(state)
 
-    graph = SimpleGraph()
+    graph = SimpleGraph()  # type: ignore[assignment]

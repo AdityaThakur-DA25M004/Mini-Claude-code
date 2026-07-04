@@ -9,7 +9,6 @@ from __future__ import annotations
 from typing import Any, Protocol, runtime_checkable
 
 from agent.tools.models import (
-    CapabilityRequirement,
     RecoveryStrategy,
     Tool,
     ToolExecutionResult,

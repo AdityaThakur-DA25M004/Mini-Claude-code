@@ -5,14 +5,14 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
-from unittest.mock import MagicMock, patch as mock_patch
+from unittest.mock import MagicMock
+from unittest.mock import patch as mock_patch
 
 import pytest
 
-from agent.workspace.patcher import Workspace, FileChange, PatchProposal, PatchError
-from agent.workspace.test_runner import run_tests, apply_patch_and_test
-from agent.run_history import RunHistory, RunRecord
-
+from agent.run_history import RunHistory
+from agent.workspace.patcher import FileChange, PatchError, Workspace
+from agent.workspace.test_runner import apply_patch_and_test, run_tests
 
 # ── Feature 1: Patch workflow ─────────────────────────────────────────────────
 
@@ -173,7 +173,7 @@ def test_run_history_filter_by_kind(tmp_path):
 
 def test_run_history_ordering(tmp_path):
     h = RunHistory(tmp_path / "runs.sqlite")
-    first = h.record(kind="chat", prompt="old", model="m")
+    h.record(kind="chat", prompt="old", model="m")
     time.sleep(0.01)
     second = h.record(kind="chat", prompt="new", model="m")
     rows = h.list_runs()
@@ -238,7 +238,6 @@ def test_render_markdown():
 
 
 def test_generate_writes_chart_and_markdown(tmp_path, monkeypatch):
-    import json
     from evals.report import generate
     # generate() writes into ./evals/results — run inside tmp_path to isolate
     monkeypatch.chdir(tmp_path)

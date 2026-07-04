@@ -15,7 +15,7 @@ from __future__ import annotations
 import time
 from typing import Any, Protocol
 
-from agent.historian.events import Event, EventType
+from agent.historian.events import Event, EventBus, EventType
 
 
 class HistorianStorage(Protocol):
@@ -119,9 +119,8 @@ class Historian:
             self._generate_summary(event.session_id)
             self._events_since_summary = 0
 
-    def subscribe(self, bus: "EventBus") -> None:
+    def subscribe(self, bus: EventBus) -> None:
         """Register with an EventBus to start recording."""
-        from agent.historian.events import EventBus
         bus.subscribe(self.on_event)
 
     def get_events(
@@ -235,7 +234,7 @@ class Historian:
         """Return the most recent summary, or generate one on demand."""
         summaries = self._storage.get_summaries(session_id=session_id, limit=1)
         if summaries:
-            return summaries[0]["content"]
+            return str(summaries[0]["content"])
         if session_id:
             return self._generate_summary(session_id) or "No events recorded."
         return "No summary available."

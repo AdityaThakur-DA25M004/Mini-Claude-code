@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from agent.tools.capabilities import ToolCapabilityKind
 from agent.tools.models import CapabilityRequirement, Tool, ToolPriority
 from agent.tools.registry import ToolRegistry
 

@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-from pathlib import PurePosixPath, PureWindowsPath
-from typing import Any
-
 from agent.repository.models import MapSection, RepositoryMap, RepositorySnapshot
-
 
 # Directory names that are always excluded from map sections
 _EXCLUDE_PREFIXES = frozenset({
@@ -105,7 +101,7 @@ def _relative(file_path: str, root_path: str) -> str:
     import os
     try:
         rel = os.path.relpath(file_path, root_path)
-    except ValueError:
+    except ValueError as err:
         # Different drive on Windows — skip
-        raise ValueError(f"Cannot compute relpath: {file_path!r} vs {root_path!r}")
+        raise ValueError(f"Cannot compute relpath: {file_path!r} vs {root_path!r}") from err
     return rel.replace("\\", "/")

@@ -2,19 +2,18 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from unittest.mock import MagicMock, patch
-
-import pytest
-
 from agent.memory import MemoryStore
 from agent.planner import plan_package, render_package_plan
-from evals.rag_eval import RagExample, compare_with_reranker, make_examples_from_store, precision_at_k
+from evals.rag_eval import (
+    RagExample,
+    compare_with_reranker,
+    make_examples_from_store,
+    precision_at_k,
+)
 from prompts.loader import get_system_prompt, load_prompt
 from retrieval.chunker import CodeChunk
 from retrieval.store import VectorStore
 from utils.cost import CostBreakdown, estimate_cost, estimate_tokens
-
 
 # ── Package planner ───────────────────────────────────────────────────────────
 

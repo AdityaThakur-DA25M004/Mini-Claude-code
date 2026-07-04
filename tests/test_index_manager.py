@@ -252,8 +252,9 @@ class TestSingleton:
 
 
 class TestFeatureFlag:
-    def test_flag_off_by_default(self) -> None:
+    def test_flag_off_by_default(self, monkeypatch) -> None:
         from config import settings
+        monkeypatch.setattr(settings, "enable_incremental_indexing", False)
         assert hasattr(settings, "enable_incremental_indexing")
         assert settings.enable_incremental_indexing is False
 

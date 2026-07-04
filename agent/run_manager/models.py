@@ -93,7 +93,7 @@ class Run(BaseModel):
 
     schema_version: int = 1
 
-    def with_state(self, new_state: RunState, **changes: Any) -> "Run":
+    def with_state(self, new_state: RunState, **changes: Any) -> Run:
         """Return a new Run in ``new_state`` with ``updated_at`` refreshed.
 
         Entering ``Paused`` records the current state in ``paused_from`` (unless

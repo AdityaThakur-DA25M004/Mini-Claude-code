@@ -72,8 +72,7 @@ class TestExecutionOrder:
         tasks = self.decomposer.decompose(goal)
         plan  = self.planner.plan(goal, tasks)
 
-        pos      = {tid: i for i, tid in enumerate(plan.execution_order)}
-        task_map = {t.task_id: t for t in tasks}
+        pos = {tid: i for i, tid in enumerate(plan.execution_order)}
 
         for task in tasks:
             for dep in task.depends_on:

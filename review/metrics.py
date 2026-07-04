@@ -51,8 +51,8 @@ def _rank(complexity: int) -> str:
 def _fallback_metrics(source: str) -> CodeMetrics:
     """Line-counting fallback used when radon is not installed."""
     lines = source.splitlines()
-    blank = sum(1 for l in lines if not l.strip())
-    comments = sum(1 for l in lines if l.strip().startswith("#"))
+    blank = sum(1 for line in lines if not line.strip())
+    comments = sum(1 for line in lines if line.strip().startswith("#"))
     sloc = len(lines) - blank - comments
     # Rough complexity: count branching keywords
     branch_kws = ("if ", "elif ", "for ", "while ", "except ", "with ", "and ", "or ")
@@ -81,7 +81,7 @@ def analyse(source: str) -> CodeMetrics:
     """
     try:
         from radon.complexity import cc_visit
-        from radon.metrics import mi_visit, mi_rank
+        from radon.metrics import mi_visit
         from radon.raw import analyze
     except ImportError:
         return _fallback_metrics(source)

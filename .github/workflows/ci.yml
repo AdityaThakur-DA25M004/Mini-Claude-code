@@ -21,6 +21,6 @@ jobs:
       - name: Unit tests with coverage
         run: coverage run -m pytest -q && coverage report
       - name: Type check
-        run: mypy agent evals github_integration retrieval review sandbox utils
+        run: mypy agent evals github_integration retrieval review sandbox utils evaluation config.py main.py
       - name: Lint
         run: ruff check .

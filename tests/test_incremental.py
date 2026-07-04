@@ -2,12 +2,8 @@
 
 from __future__ import annotations
 
-import pytest
-
 from agent.repository.index.rebuild import RebuildEngine
 from agent.repository.models import (
-    CallEdge,
-    ImportEdge,
     RepositoryFile,
     RepositorySnapshot,
     RepositorySymbol,

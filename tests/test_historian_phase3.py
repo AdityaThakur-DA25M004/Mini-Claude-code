@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from agent.historian.events import Event, EventBus, EventType
 from agent.historian.service import Historian, InMemoryStorage
 

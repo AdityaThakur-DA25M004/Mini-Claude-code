@@ -59,8 +59,17 @@ class MetricsCollector:
         - 5–7: stage active but partial data
         - 8–10: stage active and healthy
         """
+        # Derive active-stage flags from emitted events (time can be 0 for fast stages)
+        event_types = {e.get("event_type") if isinstance(e, dict) else getattr(e, "event_type", None) for e in events}
+        # Unwrap EventType enums to their .value strings
+        event_values = {getattr(v, "value", v) for v in event_types}
+
+        planning_ran = "PlanningStarted" in event_values or "ExecutionPlanCreated" in event_values
+        repository_ran = "RepositoryParsed" in event_values or "RepositoryMapped" in event_values
+        context_ran = "ContextBuildStarted" in event_values or "ContextBuilt" in event_values
+
         # Planning
-        if metrics.planning_time_ms > 0:
+        if planning_ran or metrics.planning_time_ms > 0:
             p_score = 8.0 if metrics.planning_time_ms < 5_000 else 5.0
             p_reason = f"Planning completed in {metrics.planning_time_ms:.0f}ms"
         else:
@@ -68,7 +77,7 @@ class MetricsCollector:
             p_reason = "PlannerStack not active (ENABLE_PLANNER_STACK=false)"
 
         # Repository
-        if metrics.repository_time_ms > 0 or metrics.retrieved_files > 0:
+        if repository_ran or metrics.repository_time_ms > 0 or metrics.retrieved_files > 0:
             r_score = 8.0 if metrics.retrieved_files > 0 else 4.0
             r_reason = f"Retrieved {metrics.retrieved_files} files in {metrics.repository_time_ms:.0f}ms"
         else:
@@ -76,7 +85,7 @@ class MetricsCollector:
             r_reason = "Repository Intelligence not active (ENABLE_REPOSITORY_INTELLIGENCE=false)"
 
         # Context
-        if metrics.context_time_ms > 0:
+        if context_ran or metrics.context_time_ms > 0:
             c_score = 8.0 if metrics.context_tokens > 0 else 5.0
             c_reason = f"Context built: {metrics.context_tokens} tokens in {metrics.context_time_ms:.0f}ms"
         else:
@@ -103,17 +112,12 @@ class MetricsCollector:
             v_reason = "Execution succeeded (no test verification data)"
         else:
             v_score = 0.0
-            v_reason = f"Execution failed"
+            v_reason = "Execution failed"
 
-        # Overall: average of active (non-zero) stage scores; floor at 5 on success
-        active = [s for s in [p_score, r_score, c_score, t_score, v_score] if s > 0]
-        if active:
-            overall = sum(active) / len(active)
-        elif metrics.success:
-            overall = 5.0
-        else:
-            overall = 0.0
-
+        # Overall: average all 5 stages so failure (V=0) always pulls the score down.
+        # Floor at 5.0 on success so a passing run with disabled stages isn't penalised
+        # below "acceptable" just because flags were off.
+        overall = sum([p_score, r_score, c_score, t_score, v_score]) / 5
         if metrics.success and overall < 5.0:
             overall = 5.0
 
@@ -129,5 +133,5 @@ class MetricsCollector:
             verification_score=v_score,
             verification_reason=v_reason,
             overall_score=round(overall, 1),
-            overall_reason=f"Average of {len(active)} active stage(s); success={metrics.success}",
+            overall_reason=f"Average of 5 stage(s); success={metrics.success}",
         )

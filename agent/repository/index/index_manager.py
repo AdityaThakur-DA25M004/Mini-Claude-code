@@ -31,8 +31,9 @@ Target: <300ms for a single-file edit in a 50,000-file repository.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from agent.historian.bus import get_event_bus
 from agent.historian.context import get_session_id
@@ -117,7 +118,6 @@ class IndexManager:
         """
         root_path = Path(root).resolve()
         mtr = IndexMetricsCollector(correlation_id=correlation_id)
-        t_total = time.perf_counter()
 
         # ── 1. Emit scan started ─────────────────────────────────────────────
         self._emit(
@@ -127,7 +127,6 @@ class IndexManager:
         )
 
         # ── 2. Fingerprint the filesystem ────────────────────────────────────
-        t_scan = time.perf_counter()
         if self._watcher is not None:
             new_fps = self._watcher.poll(
                 root_path, exclude_dirs=self._exclude, include_tests=include_tests
@@ -136,7 +135,6 @@ class IndexManager:
             new_fps = self._fp_engine.scan_directory(
                 root_path, exclude_dirs=self._exclude, include_tests=include_tests
             )
-        mtr_scan_ms = (time.perf_counter() - t_scan) * 1000
         for _ in new_fps:
             mtr.file_scanned()
 

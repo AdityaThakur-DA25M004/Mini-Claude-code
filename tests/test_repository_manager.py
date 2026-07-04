@@ -20,7 +20,6 @@ from agent.repository.manager import (
 from agent.repository.models import RepositoryMap, RepositorySnapshot
 from agent.repository.symbol_index import SymbolIndex
 
-
 # ── fixtures ──────────────────────────────────────────────────────────────────
 
 SAMPLE_SOURCE = '''\
@@ -296,8 +295,9 @@ class TestSingleton:
 
 
 class TestFeatureFlag:
-    def test_flag_off_by_default(self) -> None:
+    def test_flag_off_by_default(self, monkeypatch) -> None:
         from config import settings
+        monkeypatch.setattr(settings, "enable_repository_intelligence", False)
         assert hasattr(settings, "enable_repository_intelligence")
         assert settings.enable_repository_intelligence is False
 

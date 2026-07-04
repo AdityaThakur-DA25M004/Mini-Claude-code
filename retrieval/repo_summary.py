@@ -154,7 +154,8 @@ def load_summary(store_path: str | Path) -> dict[str, Any] | None:
     if not p.exists():
         return None
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
+        data: dict[str, Any] = json.loads(p.read_text(encoding="utf-8"))
+        return data
     except (OSError, json.JSONDecodeError):
         return None
 
@@ -235,7 +236,7 @@ def format_multi_overview(summaries: dict[str, dict]) -> str:
     for label, summ in sorted(summaries.items()):
         chunks = summ.get("indexed_chunks", 0)
         exts = summ.get("top_extensions") or {}
-        main_lang = max(exts, key=exts.get) if exts else "?"
+        main_lang = max(exts, key=lambda ext: exts[ext]) if exts else "?"
         lines.append(f"## {label}")
         lines.append(f"- Source: {summ.get('repo_url', '?')}")
         lines.append(f"- Chunks: {chunks} · Main file type: {main_lang}")

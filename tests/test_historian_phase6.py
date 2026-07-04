@@ -6,16 +6,12 @@ functions exist and return correct data, (3) deferred tools are not present.
 
 from __future__ import annotations
 
-import json
-from unittest.mock import patch
-
 import pytest
 
 from agent.historian.bus import get_event_bus, reset_event_bus
 from agent.historian.context import set_session_id
-from agent.historian.events import Event, EventBus, EventType
+from agent.historian.events import Event, EventType
 from agent.historian.instance import get_historian, reset_historian
-from agent.historian.service import Historian, InMemoryStorage
 
 
 @pytest.fixture(autouse=True)

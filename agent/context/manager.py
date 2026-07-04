@@ -20,11 +20,9 @@ agent/run_manager/manager.py.
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
-from agent.historian.bus import get_event_bus
-from agent.historian.context import get_session_id
-from agent.historian.events import Event, EventBus, EventType
 from agent.context.budgeting import allocate, estimate
 from agent.context.builders import (
     AssemblyBuilder,
@@ -34,7 +32,7 @@ from agent.context.builders import (
     SystemPromptBuilder,
 )
 from agent.context.cache import ContextCache, InMemoryContextCache, build_cache_key
-from agent.context.compressor import ContextCompressor, NoCompression, SimpleCompression
+from agent.context.compressor import ContextCompressor, SimpleCompression
 from agent.context.models import (
     ContextBundle,
     ContextItem,
@@ -46,9 +44,11 @@ from agent.context.providers import (
     NoopMemoryProvider,
     NoopRetrievalProvider,
     RetrievalProvider,
-    StaticConversationProvider,
     StaticPromptProvider,
 )
+from agent.historian.bus import get_event_bus
+from agent.historian.context import get_session_id
+from agent.historian.events import Event, EventBus, EventType
 
 _TOOL_NAME = "context_manager"
 
@@ -164,7 +164,7 @@ class ContextManager:
         conv_items = self._conv_builder.build(conv, budget=budget.conversation)
         mem_items = self._mem_builder.build(mem_msgs, budget=budget.memory)
         ret_item = self._ret_builder.build(retrieval_text, query=retrieval_query or user_prompt)
-        ret_items = (ret_item,) if ret_item is not None else ()
+        ret_items: tuple[ContextItem, ...] = (ret_item,) if ret_item is not None else ()
 
         # Compress if any section over budget
         conv_over = sum(i.token_estimate for i in conv_items) > budget.conversation

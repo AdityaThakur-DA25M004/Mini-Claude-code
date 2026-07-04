@@ -10,7 +10,6 @@ import pytest
 
 from utils.cache import LLMCache
 
-
 # ── Fix 3: cache corruption + atomicity ──────────────────────────────────────
 
 def test_cache_corrupt_file_treated_as_miss(tmp_path):
@@ -66,7 +65,7 @@ def test_call_tools_unknown_tool_does_not_crash(sample_state):
 
 
 def test_call_tools_failing_tool_does_not_crash(sample_state, monkeypatch):
-    from agent import nodes, tools
+    from agent import nodes
 
     boom = MagicMock()
     boom.name = "boom_tool"

@@ -15,7 +15,7 @@ try:
 except Exception:
     Field = None  # type: ignore[assignment]
     BaseSettings = object  # type: ignore[assignment,misc]
-    SettingsConfigDict = None  # type: ignore[assignment]
+    SettingsConfigDict = None  # type: ignore[assignment,misc]
 
 
 if Field is not None:
@@ -80,7 +80,7 @@ if Field is not None:
 else:
 
     @dataclass(slots=True)
-    class Settings:
+    class Settings:  # type: ignore[no-redef]
         """Dependency-free fallback used before installing requirements."""
 
         anthropic_api_key: str = os.getenv("ANTHROPIC_API_KEY", "")

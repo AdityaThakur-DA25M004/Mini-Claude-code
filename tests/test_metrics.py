@@ -68,9 +68,10 @@ class TestBuild:
         assert m.retrieved_files == 0
 
     def test_tracer_stage_timings_reflected(self) -> None:
+        import time
+
         from agent.historian.bus import EventBus
         from agent.historian.events import Event, EventType
-        import time
 
         bus = EventBus()
         tracer = EvalTracer()

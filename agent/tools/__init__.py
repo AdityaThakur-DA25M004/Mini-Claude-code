@@ -14,7 +14,7 @@ existing imports ``from agent.tools import TOOLS`` continue to work unchanged.
 try:
     from agent.agent_tools import TOOLS  # noqa: F401  (backward compat re-export)
 except Exception:
-    TOOLS = []  # type: ignore[assignment]  # fallback if agent_tools unavailable
+    TOOLS = []  # fallback if agent_tools unavailable
 
 from agent.tools.capabilities import BUILT_IN_CAPABILITIES, ToolCapabilityKind
 from agent.tools.exceptions import (

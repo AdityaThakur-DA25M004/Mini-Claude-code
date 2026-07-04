@@ -4,13 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from agent.agent_tools import TOOLS
+from agent.state import AgentState
 from config import settings
 from utils.logger import get_logger
 from utils.retry import retry_api
 from utils.telemetry import span
-
-from agent.state import AgentState
-from agent.agent_tools import TOOLS
 
 logger = get_logger(__name__)
 
@@ -93,18 +92,19 @@ def call_model(state: AgentState) -> dict[str, Any]:
         from langchain_anthropic import ChatAnthropic
 
         model = ChatAnthropic(
-            model=settings.anthropic_model,
-            api_key=settings.anthropic_api_key,
+            model=settings.anthropic_model,  # type: ignore[call-arg]
+            api_key=settings.anthropic_api_key,  # type: ignore[arg-type]
             streaming=True,        # enables token streaming via graph.stream(stream_mode="messages")
+            max_tokens=8096,       # prevents Haiku from truncating large tool call responses
         )
-        response = model.bind_tools(TOOLS).invoke(_ensure_system(messages))
+        model_response = model.bind_tools(TOOLS).invoke(_ensure_system(messages))
         try:
             from utils.cost import cost_from_response
-            turn_cost = cost_from_response(settings.anthropic_model, response)
+            turn_cost = cost_from_response(settings.anthropic_model, model_response)
             prev = state.get("cost_usd", 0.0) or 0.0
-            return {"messages": [*messages, response], "cost_usd": prev + turn_cost}
+            return {"messages": [*messages, model_response], "cost_usd": prev + turn_cost}
         except Exception:
-            return {"messages": [*messages, response]}
+            return {"messages": [*messages, model_response]}
     except Exception as exc:
         logger.error("model_call_failed", error=str(exc))
         count = state.get("correction_count", 0) + 1
@@ -135,7 +135,6 @@ def call_tools(state: AgentState) -> dict[str, Any]:
         if settings.enable_tool_orchestrator:
             # Route through the Tool Orchestrator when the flag is on.
             # Falls back to direct dispatch for unregistered tools.
-            from agent.tools.exceptions import ToolNotFoundError  # noqa: PLC0415
             from agent.tools.orchestrator import get_tool_orchestrator  # noqa: PLC0415
 
             orchestrator = get_tool_orchestrator()
@@ -147,7 +146,7 @@ def call_tools(state: AgentState) -> dict[str, Any]:
                     result = f"Error executing tool '{name}': {exc}"
             elif name not in by_name:
                 logger.warning("tool_unknown", tool=name, available=list(by_name))
-                result = f"Error: unknown tool '{name}'. Available tools: {', '.join(by_name)}"
+                result = f"Error: unknown tool '{name}'. Available tools: {', '.join(map(str, by_name))}"
             else:
                 try:
                     tool_fn = by_name[name]
@@ -160,7 +159,7 @@ def call_tools(state: AgentState) -> dict[str, Any]:
         elif name not in by_name:
             # Model hallucinated a tool name — return an error result instead of crashing
             logger.warning("tool_unknown", tool=name, available=list(by_name))
-            result = f"Error: unknown tool '{name}'. Available tools: {', '.join(by_name)}"
+            result = f"Error: unknown tool '{name}'. Available tools: {', '.join(map(str, by_name))}"
         else:
             try:
                 tool_fn = by_name[name]
@@ -171,6 +170,17 @@ def call_tools(state: AgentState) -> dict[str, Any]:
                 # One failing tool must not crash the whole graph
                 logger.error("tool_failed", tool=name, error=str(exc))
                 result = f"Error executing tool '{name}': {exc}"
+
+        # Report real tool activity to the Run Manager so its state machine tracks
+        # actual Editing/Testing phases (not just a start/end bracket). Flag-gated
+        # and fully defensive — never let lifecycle tracking break a tool round.
+        if settings.enable_run_manager:
+            try:
+                from agent.run_manager.active_run import report_tool_activity
+
+                report_tool_activity(str(name), str(result))
+            except Exception as exc:  # pragma: no cover - defensive
+                logger.warning("run_phase_report_failed", tool=name, error=str(exc))
 
         # Use a proper ToolMessage with tool_call_id so the Anthropic API accepts
         # the follow-up turn; fall back to a dict when langchain isn't installed.

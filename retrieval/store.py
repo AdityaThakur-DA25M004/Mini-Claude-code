@@ -7,9 +7,9 @@ from pathlib import Path
 
 import numpy as np
 
+from config import settings
 from retrieval.chunker import CodeChunk
 from retrieval.embedder import Embedder
-from config import settings
 
 
 class VectorStore:
@@ -18,7 +18,7 @@ class VectorStore:
     def __init__(self, embedder: Embedder | None = None) -> None:
         self.embedder = embedder or Embedder()
         self.chunks: list[CodeChunk] = []
-        self.vectors = np.zeros((0, 384), dtype="float32")
+        self.vectors: np.ndarray = np.zeros((0, 384), dtype="float32")
 
     def size(self) -> int:
         """Return number of indexed chunks."""
@@ -112,7 +112,7 @@ class VectorStore:
             pickle.dump({"chunks": self.chunks, "vectors": self.vectors}, f)
 
     @classmethod
-    def load(cls, path: str | Path) -> "VectorStore":
+    def load(cls, path: str | Path) -> VectorStore:
         """Load a persisted vector store.
 
         Backward-compatible: chunks pickled before the `repo` field existed are

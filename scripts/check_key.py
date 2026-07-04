@@ -4,8 +4,8 @@ Run this from inside your project folder:
     python check_key.py
 """
 
-import sys
 import os
+import sys
 
 # ── 1. Load .env ──────────────────────────────────────────────────────────────
 print("\n" + "═"*52)
@@ -101,7 +101,7 @@ print("\n  Checking project config...")
 try:
     sys.path.insert(0, ".")
     from config import settings
-    print(f"✓  config.py     : loaded")
+    print("✓  config.py     : loaded")
     print(f"✓  settings model: {settings.anthropic_model}")
     print(f"✓  max_corrections: {settings.max_corrections}")
     print(f"✓  cache_dir     : {settings.cache_dir}")

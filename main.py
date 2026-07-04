@@ -5,14 +5,17 @@ from __future__ import annotations
 try:
     from rich.console import Console
 except Exception:
-    class Console:
+    class Console:  # type: ignore[no-redef]  # offline fallback when rich is absent
         def print(self, *values: object, **_: object) -> None:
             print(*values)
 
         def input(self, prompt: str = "") -> str:
             return input(prompt)
 
+from pathlib import Path
+
 from agent.graph import graph
+from agent.prompt_pipeline import assemble_agent_prompt
 from config import settings
 from utils.logger import get_logger
 
@@ -30,10 +33,14 @@ def main() -> None:
         text = console.input("> ").strip()
         if text.lower() in {"exit", "quit"}:
             break
-        messages.append({"role": "user", "content": text})
+        # Apply the shared V2.1 pipeline (repository intelligence, planner,
+        # context manager) to the user's turn. With every flag off this returns
+        # `text` unchanged, so default CLI behavior is identical.
+        enriched = assemble_agent_prompt(text, repo_path=Path.cwd())
+        messages.append({"role": "user", "content": enriched})
 
-        def _invoke() -> dict:
-            return graph.invoke({"messages": messages, "correction_count": 0})
+        def _invoke(_messages: list[dict[str, str]] = messages) -> dict:
+            return graph.invoke({"messages": _messages, "correction_count": 0})
 
         # Flag off: call the graph directly (unchanged). Flag on: bracket the
         # same call with the Run Manager lifecycle (UI -> RunManager -> graph).

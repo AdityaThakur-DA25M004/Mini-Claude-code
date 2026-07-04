@@ -4,15 +4,14 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
-from evaluation.models import EvalResult, EvalTask, EvalSummary
+from evaluation.models import EvalResult, EvalTask
 from evaluation.pricing import PricingCalculator
 from evaluation.runner import EvalRunner, _extract_response, _extract_tokens
 from evaluation.task_loader import list_task_ids, load_all_tasks, load_task
-
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -281,3 +280,44 @@ class TestReportGeneration:
         for field in ["runs", "successful", "failed", "success_rate",
                       "average_runtime_ms", "total_estimated_cost", "remaining_budget"]:
             assert field in s
+
+
+# ── aggregate_report (pure, cross-task) ─────────────────────────────────────────
+
+
+class TestAggregateReport:
+    def _records(self) -> list[dict]:
+        return [
+            {"category": "bug_fix", "task_id": "a", "success": True, "overall_score": 8.0},
+            {"category": "bug_fix", "task_id": "b", "success": False, "overall_score": 3.0},
+            {"category": "refactor", "task_id": "c", "success": True, "overall_score": 9.0},
+        ]
+
+    def test_overall_and_per_category_pass_rates(self):
+        from evaluation.report import aggregate_report
+
+        agg = aggregate_report(self._records())
+        assert agg["overall"]["total"] == 3
+        assert agg["overall"]["passed"] == 2
+        assert agg["overall"]["pass_rate"] == round(2 / 3, 4)
+        assert agg["by_category"]["bug_fix"]["pass_rate"] == 0.5
+        assert agg["by_category"]["refactor"]["pass_rate"] == 1.0
+
+    def test_empty_records_do_not_crash(self):
+        from evaluation.report import aggregate_report
+
+        agg = aggregate_report([])
+        assert agg["overall"]["total"] == 0
+        assert agg["overall"]["pass_rate"] == 0.0
+
+    def test_format_and_write(self, tmp_path: Path):
+        from evaluation.report import format_aggregate_report, write_aggregate
+
+        out = tmp_path / "aggregate.json"
+        agg = write_aggregate(self._records(), out)
+        assert out.exists()
+        assert json.loads(out.read_text())["overall"]["passed"] == 2
+        table = format_aggregate_report(agg)
+        assert "Overall" in table
+        assert "bug_fix" in table
+        assert "%" in table

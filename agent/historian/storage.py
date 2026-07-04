@@ -14,7 +14,6 @@ from typing import Any
 
 from agent.historian.events import Event, EventType
 
-
 _SCHEMA = """\
 CREATE TABLE IF NOT EXISTS events (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,

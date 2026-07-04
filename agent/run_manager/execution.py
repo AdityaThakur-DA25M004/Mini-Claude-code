@@ -18,9 +18,9 @@ Both are injected into ``RunManager.execute``.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Callable, Protocol, runtime_checkable
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
-from agent.run_manager.cancellation import RunCancelledError
 from agent.run_manager.models import Run, RunState
 
 if TYPE_CHECKING:  # avoid a circular import at runtime
@@ -53,7 +53,7 @@ class CallableExecutionEngine:
 class ExecutionStrategy(Protocol):
     """Drives a run's lifecycle transitions around an :class:`ExecutionEngine`."""
 
-    def execute(self, run: Run, manager: "RunManager", engine: ExecutionEngine) -> Any: ...
+    def execute(self, run: Run, manager: RunManager, engine: ExecutionEngine) -> Any: ...
 
 
 class DefaultExecutionStrategy:
@@ -71,7 +71,7 @@ class DefaultExecutionStrategy:
         RunState.Completed,
     )
 
-    def execute(self, run: Run, manager: "RunManager", engine: ExecutionEngine) -> Any:
+    def execute(self, run: Run, manager: RunManager, engine: ExecutionEngine) -> Any:
         token = manager.get_cancellation_token(run.run_id)
 
         manager.update_state(run.run_id, RunState.Planning, reason="run started")
@@ -83,3 +83,85 @@ class DefaultExecutionStrategy:
             token.raise_if_cancelled()
             manager.update_state(run.run_id, state)
         return result
+
+
+class ToolAwareExecutionStrategy:
+    """Strategy that drives phases from *real* tool activity, then verifies.
+
+    Unlike :class:`DefaultExecutionStrategy` (which walks a canned success path),
+    this strategy installs an :mod:`agent.run_manager.active_run` scope so that
+    ``agent/nodes.call_tools`` transitions the run to ``Editing``/``Testing`` at
+    the moment those tools actually run. After the engine returns it closes the
+    plan→edit→test→**verify** cycle: it advances to ``Verifying`` and finalises to
+    ``Completed`` only when the recorded tests passed, otherwise ``Failed`` with
+    the captured reason. A turn that made no edits (a Q&A/analysis turn) falls back
+    to the minimal legal path so it still completes.
+    """
+
+    #: Legal Editing→Testing→Verifying→Completed path, reused for the no-edit turn.
+    READONLY_PATH: tuple[RunState, ...] = (
+        RunState.Editing,
+        RunState.Testing,
+        RunState.Verifying,
+        RunState.Completed,
+    )
+
+    def execute(self, run: Run, manager: RunManager, engine: ExecutionEngine) -> Any:
+        from agent.run_manager.active_run import (
+            clear_active_run,
+            get_active_run,
+            set_active_run,
+        )
+
+        token = manager.get_cancellation_token(run.run_id)
+        manager.update_state(run.run_id, RunState.Planning, reason="analyzing request")
+        token.raise_if_cancelled()
+
+        scope = set_active_run(run.run_id, manager)
+        try:
+            result = engine.run(run)
+            tracker = get_active_run()
+        finally:
+            clear_active_run(scope)
+        token.raise_if_cancelled()
+
+        edited = bool(tracker and tracker.edited)
+        tests_failed = bool(tracker and tracker.tests_failed)
+        failure_reason = (tracker.failure_reason if tracker else "") or "tests failed"
+
+        current = manager.load_run(run.run_id).state
+        if edited:
+            self._advance_to_verifying(manager, run.run_id, current, token)
+            if tests_failed:
+                manager.fail(run.run_id, reason=failure_reason)
+            else:
+                manager.complete(run.run_id, reason="verified — tests passed")
+        else:
+            # No code changes this turn; traverse the minimal legal path to complete.
+            for state in self.READONLY_PATH:
+                token.raise_if_cancelled()
+                reason = "no code changes this turn" if state is RunState.Editing else None
+                manager.update_state(run.run_id, state, reason=reason)
+        return result
+
+    @staticmethod
+    def _advance_to_verifying(
+        manager: RunManager, run_id: str, current: RunState, token: Any
+    ) -> None:
+        """Walk the legal path from ``current`` up to ``Verifying``."""
+        # Editing → Testing → Verifying (skip legs already taken during execution).
+        path: tuple[RunState, ...]
+        if current is RunState.Editing:
+            path = (RunState.Testing, RunState.Verifying)
+        elif current is RunState.Testing:
+            path = (RunState.Verifying,)
+        elif current is RunState.Reviewing:
+            path = (RunState.Verifying,)
+        elif current is RunState.Planning:
+            # Edited flag set but never left Planning (defensive): full path.
+            path = (RunState.Editing, RunState.Testing, RunState.Verifying)
+        else:
+            path = ()
+        for state in path:
+            token.raise_if_cancelled()
+            manager.update_state(run_id, state)

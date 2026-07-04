@@ -10,10 +10,12 @@ from typing import Any
 import streamlit as st
 
 from agent.graph import graph
+from agent.historian.context import set_session_id
+from agent.historian.instance import get_historian
 from agent.memory import MemoryStore
 from agent.run_history import RunHistory
 from agent.workspace.patcher import Workspace
-from agent.workspace.test_runner import apply_patch_and_test, run_tests
+from agent.workspace.test_runner import apply_patch_and_test
 from config import settings
 from github_integration.pr_bot import PRReviewBot
 from github_integration.repo_loader import (
@@ -31,10 +33,7 @@ from retrieval.repo_summary import (
     is_index_query,
     is_overview_query,
     load_all_summaries,
-    load_summary,
 )
-from agent.historian.context import set_session_id
-from agent.historian.instance import get_historian
 from review.reviewer import Reviewer
 from review.test_generator import TestGenerator
 
@@ -540,6 +539,7 @@ with tab_evals:
         if st.button("Run eval", type="primary"):
             with st.spinner(f"Running {n_problems} HumanEval problems…"):
                 import asyncio
+
                 from evals.humaneval_runner import run_eval
                 from evals.report import generate
                 try:

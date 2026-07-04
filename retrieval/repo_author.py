@@ -142,4 +142,4 @@ def format_authors(record: dict[str, Any]) -> str:
 
     if not lines:
         return "Authorship: could not be determined from repository metadata."
-    return "Authorship (from repository metadata):\n" + "\n".join(f"  - {l}" for l in lines)
+    return "Authorship (from repository metadata):\n" + "\n".join(f"  - {ln}" for ln in lines)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from agent.tools.capabilities import ToolCapabilityKind
-from agent.tools.exceptions import ResolutionError, SelectionError
+from agent.tools.exceptions import SelectionError
 from agent.tools.models import (
     CapabilityRequirement,
     Tool,

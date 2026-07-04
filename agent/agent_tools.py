@@ -46,6 +46,17 @@ def list_repo_files(subdir: str = "") -> str:
     return cap.cap_list_repo_files(subdir)
 
 
+# ── Filesystem (direct edit) ──────────────────────────────────────────────────
+@tool
+def edit_file(file_path: str, content: str) -> str:
+    """Write content to a file in the current working directory.
+
+    Use this to edit existing files or create new ones. file_path is relative
+    to the current working directory. Returns OK or an error message.
+    """
+    return cap.cap_edit_file(file_path, content)
+
+
 # ── Filesystem (write) + sandbox ──────────────────────────────────────────────
 @tool
 def write_and_test(workspace_root: str, file_path: str, content: str,
@@ -103,6 +114,7 @@ def generate_code(task: str, language: str = "python") -> str:
     if not settings.anthropic_api_key:
         return f"# stub (no API key)\ndef solution():\n    \"\"\"{task}\"\"\"\n    ..."
     from anthropic import Anthropic
+
     from prompts.loader import get_system_prompt
     client = Anthropic(api_key=settings.anthropic_api_key)
     msg = client.messages.create(
@@ -110,7 +122,7 @@ def generate_code(task: str, language: str = "python") -> str:
         system=get_system_prompt(),
         messages=[{"role": "user", "content": f"Write {language} code for:\n\n{task}"}],
     )
-    text = "\n".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
+    text = "\n".join(getattr(b, "text", "") for b in msg.content if getattr(b, "type", "") == "text")
     return text
 
 
@@ -132,6 +144,7 @@ def project_settings() -> str:
 TOOLS = [
     retrieve_context,
     read_file,
+    edit_file,
     list_repo_files,
     write_and_test,
     run_tests,

@@ -4,17 +4,13 @@ from __future__ import annotations
 
 import json
 import time
-from dataclasses import asdict
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from review.metrics import CodeMetrics, FunctionComplexity, analyse
-from review.reviewer import Issue, ReviewResult, Reviewer
-from utils.cost import estimate_cost
+from review.metrics import CodeMetrics, analyse
+from review.reviewer import Issue, Reviewer, ReviewResult
 from utils.telemetry import span
-
 
 # ── review/metrics.py ─────────────────────────────────────────────────────────
 

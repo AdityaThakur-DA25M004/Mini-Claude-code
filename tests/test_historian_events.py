@@ -9,7 +9,6 @@ from pydantic import ValidationError
 
 from agent.historian.events import Event, EventBus, EventType
 
-
 # ── Event model tests ────────────────────────────────────────────────────────
 
 

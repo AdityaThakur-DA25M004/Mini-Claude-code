@@ -13,7 +13,6 @@ Design rules
 from __future__ import annotations
 
 import hashlib
-import os
 from pathlib import Path
 
 from agent.repository.index.exceptions import FingerprintError

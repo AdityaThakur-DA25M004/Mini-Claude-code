@@ -6,9 +6,9 @@ from functools import lru_cache
 from pathlib import Path
 
 try:
-    import yaml
+    import yaml  # type: ignore[import-untyped]
 except ImportError:
-    yaml = None  # type: ignore[assignment]
+    yaml = None
 
 
 PROMPTS_DIR = Path(__file__).parent

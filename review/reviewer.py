@@ -136,7 +136,7 @@ class Reviewer:
             messages=[{"role": "user", "content": prompt}],
         )
         text = "\n".join(
-            block.text for block in msg.content if getattr(block, "type", "") == "text"
+            getattr(block, "text", "") for block in msg.content if getattr(block, "type", "") == "text"
         )
         from utils.cost import cost_from_response
         self.last_cost = cost_from_response(settings.anthropic_model, msg)

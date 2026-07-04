@@ -22,8 +22,9 @@ from __future__ import annotations
 
 import functools
 import time
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
-from typing import Any, Callable, Generator, TypeVar
+from typing import Any, TypeVar
 
 from utils.logger import get_logger
 

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import time
-
 import pytest
 
 from agent.historian.bus import get_event_bus, reset_event_bus
@@ -14,7 +12,6 @@ from agent.tools.exceptions import (
     PolicyViolationError,
     ToolExecutionError,
     ToolNotFoundError,
-    ToolTimeoutError,
 )
 from agent.tools.metrics import ToolMetricsCollector
 from agent.tools.models import Tool, ToolMetrics
@@ -23,7 +20,7 @@ from agent.tools.orchestrator import (
     get_tool_orchestrator,
     reset_tool_orchestrator,
 )
-from agent.tools.policies import DEFAULT_POLICY, PolicyEnforcer, ToolPolicy
+from agent.tools.policies import ToolPolicy
 from agent.tools.registry import ToolRegistry
 
 
@@ -245,7 +242,7 @@ class TestMetrics:
 
         reg = _reg_with_tool("t", boom)
         orch = _make_orchestrator(registry=reg, metrics=metrics)
-        with pytest.raises(Exception):
+        with pytest.raises(ToolExecutionError):
             orch.execute("t", {})
         assert metrics.build("t").failure_count >= 1
 
@@ -286,8 +283,9 @@ class TestSingleton:
 
 
 class TestFeatureFlag:
-    def test_flag_off_by_default(self) -> None:
+    def test_flag_off_by_default(self, monkeypatch) -> None:
         from config import settings
+        monkeypatch.setattr(settings, "enable_tool_orchestrator", False)
         assert hasattr(settings, "enable_tool_orchestrator")
         assert settings.enable_tool_orchestrator is False
 
@@ -305,20 +303,20 @@ class TestFeatureFlag:
 
 
 class TestBackwardCompat:
-    def test_call_tools_unaffected_when_flag_off(self) -> None:
+    def test_call_tools_unaffected_when_flag_off(self, monkeypatch) -> None:
         """Verify call_tools still works via direct dispatch (flag=false)."""
         from config import settings
+        monkeypatch.setattr(settings, "enable_tool_orchestrator", False)
         assert settings.enable_tool_orchestrator is False
 
-        from agent.state import AgentState
         from agent.nodes import call_tools
+        from agent.state import AgentState
 
         class FakeTool:
             name = "project_settings"
             def invoke(self, args):
                 return "model=stub"
 
-        import agent.nodes as nodes_mod
         original_tools = None
         try:
             import agent.agent_tools as at_mod

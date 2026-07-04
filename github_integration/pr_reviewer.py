@@ -145,7 +145,7 @@ class PullRequestReviewer:
             messages=[{"role": "user", "content": f"File: {filename}\n\nDiff:\n{diff}"}],
         )
         return "\n".join(
-            b.text for b in msg.content if getattr(b, "type", "") == "text"
+            getattr(b, "text", "") for b in msg.content if getattr(b, "type", "") == "text"
         ).strip()
 
     def _assemble_comment(

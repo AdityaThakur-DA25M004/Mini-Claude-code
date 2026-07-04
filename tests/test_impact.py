@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from agent.repository.call_graph import CallGraph
 from agent.repository.impact import ImpactAnalyzer
 from agent.repository.import_graph import ImportGraph
@@ -129,6 +131,3 @@ class TestModel:
         snap = _snap(_rf("a.py", "a"))
         report = ImpactAnalyzer().analyze(sym, snap, ImportGraph(snap), CallGraph(snap))
         assert report.symbol_id == sym.symbol_id
-
-
-import pytest

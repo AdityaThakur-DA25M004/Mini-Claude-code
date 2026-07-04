@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 try:
@@ -12,8 +11,8 @@ except Exception:
         fn.name = fn.__name__
         return fn
 
-from config import settings
 from agent.planner import render_package_plan
+from config import settings
 from utils.logger import get_logger
 from utils.retry import retry_api
 
@@ -84,6 +83,7 @@ def generate_code(task: str, language: str = "python") -> str:
         )
 
     from anthropic import Anthropic
+
     from agent.prompts import get_system_prompt
 
     client = Anthropic(api_key=settings.anthropic_api_key)

@@ -7,7 +7,6 @@ from pydantic import ValidationError
 
 from agent.planning.exceptions import GoalNormalizationError
 from agent.planning.goal_planner import GoalPlanner
-from agent.planning.models import Goal
 
 
 class TestIntentDetection:

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from agent.repository.models import (
     ImportEdge,
     RepositoryFile,
