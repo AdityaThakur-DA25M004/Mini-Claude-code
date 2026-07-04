@@ -32,15 +32,16 @@ def _fresh():
 class TestUIDefinition:
 
     def test_historian_tab_in_app(self) -> None:
-        app_path = Path(__file__).resolve().parent.parent / "ui" / "app.py"
-        source = app_path.read_text(encoding="utf-8")
-        assert '"Historian"' in source
+        # The Historian surface is now its own multipage page (ui/pages/8_Historian.py).
+        page_path = Path(__file__).resolve().parent.parent / "ui" / "pages" / "8_Historian.py"
+        source = page_path.read_text(encoding="utf-8")
+        assert "Historian" in source
 
     def test_all_subtabs_defined(self) -> None:
-        app_path = Path(__file__).resolve().parent.parent / "ui" / "app.py"
-        source = app_path.read_text(encoding="utf-8")
+        page_path = Path(__file__).resolve().parent.parent / "ui" / "pages" / "8_Historian.py"
+        source = page_path.read_text(encoding="utf-8")
         for tab_name in ["Timeline", "Summary", "Why Changed", "Resume", "Progress"]:
-            assert f'"{tab_name}"' in source, f"Sub-tab '{tab_name}' not found in app.py"
+            assert f'"{tab_name}"' in source, f"Sub-tab '{tab_name}' not found in Historian page"
 
     def test_get_historian_import(self) -> None:
         from agent.historian.instance import get_historian

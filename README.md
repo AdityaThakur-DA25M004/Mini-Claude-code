@@ -179,17 +179,21 @@ before quoting a percentage.</sub>
 
 ## Interactive agent features
 
-The Streamlit app (`streamlit run ui/app.py`) exposes nine tabs:
+The Streamlit app (`streamlit run ui/app.py`) is a multipage app (pages in
+`ui/pages/`, shared logic in `ui/services/` and `ui/components/`). Use the
+sidebar to switch pages and set your **Session ID**:
 
 - **Chat** — token-streaming agent chat with episodic memory; every turn is recorded to run history.
 - **Repository** — index a GitHub repo and search it with AST-aware RAG.
 - **Review** — paste code for a structured review (score, risk, per-line issues, complexity metrics) plus generated tests / TDD loop.
-- **Patch** — propose a code change, preview the unified diff, approve, apply atomically; tests run automatically and roll back on failure.
 - **Files** — browse the workspace file tree, preview a file, edit it, preview the diff, write atomically, and run tests after writing. All access is sandboxed to the workspace root (no traversal, no symlink escape).
 - **Runs** — dashboard of every agent run stored in SQLite: prompt, model, tools used, cost, latency, test result. Aggregate stats up top.
 - **Evals** — run 5–20 HumanEval problems, then view a pass/fail donut + per-problem latency chart and summary.
-- **Historian** — passive observer of coding activity with five sub-views: Timeline (chronological event table), Summary (facts-only incremental summaries), Why Changed (file-level change reasons from recorded metadata), Resume (session continuation packet), and Progress (metrics dashboard).
-- **Help** — tab-by-tab usage guide and typical workflow.
+- **Historian** — passive observer of coding activity with five sub-views: Timeline, Summary, Why Changed, Resume, and Progress.
+- **Pipeline** — toggle the six Architecture V2.1 subsystems per session (Run Manager, Context Manager, Planner Stack, Repository Intelligence, Incremental Indexing, Tool Orchestrator) and run a probe turn to watch each enabled stage emit events. Toggles are session-only overrides — they never write `.env`.
+- **Run Manager** — durable run lifecycle dashboard: list persisted runs, inspect state/budget/checkpoints, and pause/resume/cancel (guarded by the state machine).
+- **Agent Evals** — the agent-task suite (`evaluation/`): browse tasks by category, run them budget-capped through the real pipeline, and view aggregate pass rate + 5-stage PipelineScores.
+- **Help** — page-by-page usage guide and typical workflow.
 
 ### Development Historian
 

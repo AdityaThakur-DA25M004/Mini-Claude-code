@@ -13,7 +13,7 @@ authors = [{name = "Mini Claude Code Contributors"}]
 
 [tool.setuptools]
 py-modules = ["config", "main"]
-packages = ["agent", "agent.context", "agent.historian", "agent.planning", "agent.repository", "agent.repository.index", "agent.run_manager", "agent.tools", "agent.workspace", "evaluation", "evals", "github_integration", "retrieval", "review", "sandbox", "ui", "utils"]
+packages = ["agent", "agent.context", "agent.historian", "agent.planning", "agent.repository", "agent.repository.index", "agent.run_manager", "agent.tools", "agent.workspace", "evaluation", "evals", "github_integration", "retrieval", "review", "sandbox", "ui", "ui.components", "ui.services", "utils"]
 
 [tool.pytest.ini_options]
 asyncio_default_fixture_loop_scope = "function"
