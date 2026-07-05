@@ -83,6 +83,14 @@ class EventType(str, enum.Enum):
     # decision, finding counts, duration, and confidence change.
     VerificationPipelineCompleted = "VerificationPipelineCompleted"
 
+    # Benchmark Framework events: emitted while comparing execution modes
+    # (baseline / reasoning loop / repository advisor / review agent / full
+    # pipeline). BenchmarkModeCompleted carries one mode-run's metrics;
+    # BenchmarkCompleted carries the suite-level aggregate.
+    BenchmarkStarted = "BenchmarkStarted"
+    BenchmarkModeCompleted = "BenchmarkModeCompleted"
+    BenchmarkCompleted = "BenchmarkCompleted"
+
     # Tool Orchestrator events (Architecture V2.1, Phase 5).
     ToolRegistered = "ToolRegistered"
     ToolSelected = "ToolSelected"

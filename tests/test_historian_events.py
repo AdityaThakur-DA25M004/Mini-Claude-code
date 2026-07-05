@@ -95,6 +95,8 @@ class TestEvent:
             "ReviewAgentCompleted",
             # Verification Pipeline event.
             "VerificationPipelineCompleted",
+            # Benchmark Framework events.
+            "BenchmarkStarted", "BenchmarkModeCompleted", "BenchmarkCompleted",
             # Tool Orchestrator events (Architecture V2.1, Phase 5).
             "ToolRegistered", "ToolSelected", "ToolExecutionStarted",
             "ToolExecutionCompleted", "ToolExecutionFailed",

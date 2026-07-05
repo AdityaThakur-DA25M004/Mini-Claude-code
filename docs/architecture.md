@@ -123,6 +123,23 @@ attempts and adds a remediation task to trigger replanning. Emits a Historian
 existing `review` node and is a no-op when the flag is off. See
 `docs/verification_pipeline.md`.
 
+### Benchmark Framework (`benchmark/`)
+
+The benchmark framework compares the agent's **execution modes** — baseline,
+reasoning loop, repository advisor, review agent, full pipeline — on the same
+tasks, so each subsystem's contribution is measurable. A *mode* is a hermetic
+combination of the `ENABLE_*` flags applied in place via `apply_mode`
+(restored on exit). The runner sweeps every (task × mode) cell, extracts metrics
+across four groups (Execution, Efficiency, Reasoning, Repository)
+**deterministically from existing Historian telemetry** — nothing in `agent/` is
+reimplemented — and aggregates per-mode means plus deltas versus baseline. It
+reuses the `evaluation/tasks` corpus, supports named suites, regression testing
+against a saved baseline, historical comparison, and trend visualization, and
+writes JSON / Markdown / HTML dashboard / CSV reports. Emits
+`BenchmarkStarted`/`BenchmarkModeCompleted`/`BenchmarkCompleted` events; the
+executor is injectable so the framework is fully offline-testable. See
+`docs/benchmark.md`.
+
 The project is split into narrow modules:
 
 - `agent/`: state, graph wiring, the iterative loop (`loop.py`), tools, package

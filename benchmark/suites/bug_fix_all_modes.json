@@ -1,0 +1,7 @@
+{
+  "name": "bug_fix_all_modes",
+  "description": "Every bug-fix task compared across all five execution modes.",
+  "categories": ["bug_fix"],
+  "modes": ["all"],
+  "schema_version": 1
+}

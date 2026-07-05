@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Added a production-grade **Benchmark Framework** (`benchmark/`) that compares
+  agent execution modes — **baseline**, **reasoning loop**, **repository
+  advisor**, **review agent**, and **full pipeline** — on the same tasks. Each
+  mode is a hermetic combination of the existing `ENABLE_*` flags applied via an
+  in-place `apply_mode` context manager. Metrics across four groups (Execution,
+  Efficiency, Reasoning, Repository) are derived deterministically from existing
+  Historian telemetry — nothing in `agent/` is reimplemented. Supports benchmark
+  suites (reusing the `evaluation/tasks` corpus), per-mode aggregation with
+  deltas versus baseline, regression testing against a saved baseline, historical
+  comparison, and trend visualization. Emits `BenchmarkStarted` /
+  `BenchmarkModeCompleted` / `BenchmarkCompleted` Historian events, and produces
+  JSON / Markdown / HTML dashboard / CSV reports (`python -m benchmark`). The
+  executor is injectable, so the framework is fully offline-testable. Backward
+  compatible: new package, three additive event types, no behavior change to any
+  existing module. See `docs/benchmark.md`.
 - Added a staged **Verification Pipeline** (`agent/verification/`,
   `ENABLE_VERIFICATION_PIPELINE`) that replaces the single-pass completion check
   with seven explicit stages — Static Analysis, Repository Consistency,
