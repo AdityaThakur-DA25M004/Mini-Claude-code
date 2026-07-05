@@ -162,6 +162,15 @@ def reviewer_clean(state: AgentState) -> bool:
     return _reviewer_clean(state.get("observations", []) or [])
 
 
+def understanding_sufficient(state: AgentState) -> bool:
+    """True when the Repository Advisor judged repo understanding sufficient.
+
+    Read from plain state (``repo_coverage``) so reflection stays decoupled from
+    :mod:`agent.repository`; it is populated only when the advisor is enabled.
+    """
+    return bool((state.get("repo_coverage", {}) or {}).get("understanding_sufficient"))
+
+
 def should_stop_adaptively(state: AgentState) -> str | None:
     """Return a stop reason string if adaptive signals say we can stop, else None.
 
@@ -174,4 +183,9 @@ def should_stop_adaptively(state: AgentState) -> str | None:
         return "confident_complete"
     if sufficient_evidence(state) and tasks_complete(state):
         return "sufficient_evidence"
+    # Repository Intelligence 2.0: enough of the repo is understood *and* we are
+    # otherwise confident with no open tasks — reinforce (never independently
+    # forces a stop while confidence is low).
+    if understanding_sufficient(state) and confident(state) and tasks_complete(state):
+        return "repository_understood"
     return None

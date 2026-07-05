@@ -280,19 +280,33 @@ def _reasoning_enrichment(
     eff = effectiveness_mod.record(state.get("tool_effectiveness"), fresh, analysis)
 
     goal = plan.get("goal", "")
+
+    # Repository Intelligence 2.0: consult the advisor *before* planning so its
+    # ranked, structure-aware recommendations can seed the task graph. Fully
+    # self-gating and defensive — returns {} unless the advisor is enabled and a
+    # repository snapshot exists.
+    advice: dict[str, Any] = {}
+    try:
+        from agent.reasoning import repo_advisor as repo_advisor_mod
+
+        advice = repo_advisor_mod.advise(state, goal=goal)
+    except Exception as exc:  # pragma: no cover - defensive
+        logger.warning("repo_advisor_bridge_failed", error=str(exc))
+
     task_graph = planner_mod.ingest(
         state.get("task_graph"),
         analysis,
         goal=goal,
         explored=evidence_mod.explored_set(egraph),
         confidence_overall=float(conf.get("overall", 0.0)),
+        recommendations=advice.get("repo_recommendations"),
     )
 
     semantic_keys = stagnation_mod.push(
         state.get("semantic_keys"), tool_calls, produced_evidence=bool(analysis.get("learned"))
     )
 
-    return {
+    updates: dict[str, Any] = {
         "reasoning": analysis,
         "confidence": conf,
         "evidence": ev,
@@ -301,6 +315,8 @@ def _reasoning_enrichment(
         "task_graph": task_graph,
         "semantic_keys": semantic_keys,
     }
+    updates.update(advice)  # repo_recommendations / repo_coverage when available
+    return updates
 
 
 def _stagnating(signatures: list[str], limit: int) -> bool:

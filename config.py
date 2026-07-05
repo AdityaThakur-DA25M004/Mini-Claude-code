@@ -102,6 +102,15 @@ if Field is not None:
         # same objective before the loop declares semantic stagnation (Goal 5).
         max_semantic_repeats: int = Field(default=3, alias="MAX_SEMANTIC_REPEATS")
 
+        # Repository Intelligence 2.0: let the Repository Advisor actively steer
+        # planning (ranked next targets, coverage, exploration mode). Off by
+        # default and only consulted when enable_reasoning_loop is also on and a
+        # repository snapshot has already been parsed — so the default loop is
+        # unaffected.
+        enable_repository_advisor: bool = Field(
+            default=False, alias="ENABLE_REPOSITORY_ADVISOR"
+        )
+
 else:
 
     @dataclass(slots=True)
@@ -148,6 +157,9 @@ else:
             os.getenv("REASONING_CONFIDENCE_THRESHOLD", "0.75")
         )
         max_semantic_repeats: int = int(os.getenv("MAX_SEMANTIC_REPEATS", "3"))
+        enable_repository_advisor: bool = (
+            os.getenv("ENABLE_REPOSITORY_ADVISOR", "false").lower() == "true"
+        )
 
 
 @lru_cache(maxsize=1)

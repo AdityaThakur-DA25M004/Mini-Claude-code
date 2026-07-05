@@ -80,6 +80,40 @@ def split_task(task_graph: dict[str, Any], task_id: str, sub_objectives: list[st
     return {**task_graph, "tasks": tasks}
 
 
+def _seed_from_recommendations(
+    tasks: list[dict[str, Any]],
+    recommendations: list[dict[str, Any]],
+    explored: set[str],
+) -> None:
+    """Add tasks for the advisor's top file/edit recommendations (Requirement 3).
+
+    Only unexplored file/edit-location targets become tasks, so the planner is
+    actively steered toward high-value, not-yet-seen artifacts instead of
+    re-searching what it already read.
+    """
+    seeded = 0
+    for rec in recommendations:
+        if seeded >= 3:
+            break
+        kind = rec.get("kind")
+        if kind not in ("file", "edit_location"):
+            continue
+        target = rec.get("target", "")
+        if not target:
+            continue
+        node_id = f"file:{rec.get('file_path') or target}"
+        if node_id in explored:
+            continue
+        verb = "edit" if kind == "edit_location" else "inspect"
+        objective = f"{verb} {target}"
+        if _find_by_objective(tasks, objective) is not None:
+            continue
+        task = new_task(objective, kind="edit" if kind == "edit_location" else "read")
+        task["confidence"] = float(rec.get("confidence", 0.0)) * 0.5
+        tasks.append(task)
+        seeded += 1
+
+
 def ingest(
     task_graph: dict[str, Any] | None,
     analysis: dict[str, Any],
@@ -87,13 +121,18 @@ def ingest(
     goal: str,
     explored: set[str],
     confidence_overall: float,
+    recommendations: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Update the task graph from one observation analysis + evidence.
 
     - discovers new inspection tasks from newly-focused files;
+    - seeds tasks from Repository Advisor recommendations when provided
+      (Repository Intelligence 2.0), avoiding already-explored files;
     - marks tasks complete when their artifact is explored and confidence is high;
     - increments attempts on tasks whose leads were invalidated;
     - merges duplicates, reprioritizes, and recomputes the next objective.
+
+    ``recommendations`` defaults to ``None`` so existing callers are unaffected.
     """
     tg = task_graph if task_graph and task_graph.get("tasks") else init_graph(goal)
     tasks = [dict(t) for t in tg["tasks"]]
@@ -113,6 +152,10 @@ def ingest(
         elif node_id in explored and existing["status"] not in TERMINAL_STATUSES:
             existing["status"] = COMPLETED
             existing["confidence"] = max(existing.get("confidence", 0.0), 0.9)
+
+    # 1b. Seed high-value, unexplored targets from the Repository Advisor.
+    if recommendations:
+        _seed_from_recommendations(tasks, recommendations, explored)
 
     # 2. Invalidated leads → bump attempts on active tasks (signals need to replan).
     if analysis.get("invalidated_assumptions"):

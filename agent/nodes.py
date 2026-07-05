@@ -118,6 +118,23 @@ def _reasoning_guidance(state: AgentState) -> str:
             parts.append(f"Avoid these low-value tools this run: {', '.join(low)}.")
     except Exception:  # pragma: no cover - defensive
         pass
+
+    # Repository Intelligence 2.0: surface the advisor's top ranked targets and
+    # coverage so the model explores structurally, not by guesswork. Present only
+    # when the advisor populated state; naturally absent otherwise.
+    recs = state.get("repo_recommendations", []) or []
+    if recs:
+        top = "; ".join(
+            f"{r.get('kind')} {r.get('target')} ({float(r.get('confidence', 0.0)):.2f})"
+            for r in recs[:4]
+        )
+        parts.append(f"Repository advisor suggests exploring next: {top}.")
+    cov = state.get("repo_coverage", {}) or {}
+    if cov:
+        parts.append(
+            f"Repository coverage ~{float(cov.get('repository_coverage', 0.0)):.0%}"
+            + (" (understanding sufficient)." if cov.get("understanding_sufficient") else ".")
+        )
     return "\n".join(parts)
 
 

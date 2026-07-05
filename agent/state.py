@@ -44,3 +44,8 @@ class AgentState(TypedDict, total=False):
     retrieval_hints: list[dict[str, Any]]  # gap-driven retrieval suggestions (Goal 7)
     reasoning_trace: list[dict[str, Any]]  # per-iteration telemetry snapshots (Goal 10)
     semantic_keys: list[str]         # normalized strategy keys for semantic stagnation (Goal 5)
+
+    # ── Repository Intelligence 2.0 (gated by enable_repository_advisor) ───────
+    # Populated only when the Repository Advisor is enabled AND a snapshot exists.
+    repo_recommendations: list[dict[str, Any]]  # ranked next targets from the advisor
+    repo_coverage: dict[str, Any]               # repository/subsystem coverage + sufficiency
