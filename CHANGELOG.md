@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Added Repository Intelligence 2.0 — the Repository Advisor (`agent/repository/`
+  advisor/coverage/exploration, `ENABLE_REPOSITORY_ADVISOR`). Turns repository
+  intelligence from a passive lookup service into an active planner input: ranked
+  next files/symbols/tests/docs/edit-locations (reusing `RankingEngine`, the
+  call/import/dependency graphs, and `ImpactAnalyzer`), repository/subsystem
+  coverage, a pre-edit architectural overview, dynamic search-strategy selection,
+  and an "enough understanding" stop signal. A bridge
+  (`agent/reasoning/repo_advisor.py`) feeds recommendations into `planner.ingest`
+  (seeding high-value unexplored tasks, avoiding re-searching explored files) and
+  surfaces them as transient model guidance. Doubly gated (needs
+  `ENABLE_REASONING_LOOP` + a parsed snapshot); the planner's `recommendations`
+  kwarg defaults to `None`, so default behavior is unchanged. See
+  `docs/repository_intelligence.md`.
 - Added an opt-in reasoning-aware layer (`agent/reasoning/`, `ENABLE_REASONING_LOOP`)
   evolving the loop toward Claude Code / Codex CLI / OpenHands: intelligent
   observation, an explicit task-graph planner, confidence + evidence tracking,

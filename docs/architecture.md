@@ -74,6 +74,20 @@ reviewer found no issues; conversely it keeps going when confidence is low. The
 model always gets to synthesize its final answer, so early stop never truncates
 genuine work. See `docs/reasoning_loop.md` for the full design.
 
+### Repository Intelligence 2.0 (`agent/repository/` advisor, opt-in)
+
+Setting `ENABLE_REPOSITORY_ADVISOR=true` (with `ENABLE_REASONING_LOOP` on and a
+parsed snapshot) turns Repository Intelligence from a passive lookup service into
+an active planner input. The `RepositoryAdvisor` ranks what to explore/edit next
+(files, symbols, tests, docs, edit locations) by reusing the `RankingEngine`,
+call/import/dependency graphs, and `ImpactAnalyzer`; `coverage.py` estimates how
+much of the repo is understood; `exploration.py` builds a pre-edit architectural
+overview and picks a search strategy. A thin bridge
+(`agent/reasoning/repo_advisor.py`) feeds recommendations into `planner.ingest`
+(seeding high-value **unexplored** tasks) and surfaces them as transient model
+guidance. Fully backward compatible — the planner's `recommendations` kwarg
+defaults to `None`. See `docs/repository_intelligence.md`.
+
 The project is split into narrow modules:
 
 - `agent/`: state, graph wiring, the iterative loop (`loop.py`), tools, package

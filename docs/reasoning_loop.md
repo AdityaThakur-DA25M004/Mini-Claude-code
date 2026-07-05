@@ -59,7 +59,7 @@ original guards and always apply):
 | `max_corrections` | corrections ≥ `MAX_CORRECTIONS` |
 | `stagnation` | identical action signature ≥ `MAX_REPEATED_ACTIONS` |
 | `semantic_stagnation` | same *strategy* pursued unproductively ≥ `MAX_SEMANTIC_REPEATS` (reasoning loop only) |
-| `adaptive` | tasks complete + confidence ≥ `REASONING_CONFIDENCE_THRESHOLD` + reviewer clean (reasoning loop only) |
+| `adaptive` | tasks complete + confidence ≥ `REASONING_CONFIDENCE_THRESHOLD` + reviewer clean, or (with `ENABLE_REPOSITORY_ADVISOR`) repository understanding sufficient + confident + tasks complete (reasoning loop only) |
 | `model_finished` | model answered without a tool call |
 
 Adaptive termination is intentionally conservative: it only stops early on a
@@ -87,9 +87,10 @@ rationale. Query via `Historian.timeline()` / `get_events(event_type="IterationC
 
 ## Extension points
 
-- **Repository-graph enrichment (Goal 6):** the execution evidence graph can be
-  cross-linked with the static symbol/call graphs in `agent/repository/` to relate
-  explored symbols; left out of the hot path to keep it dependency-free.
+- **Repository Intelligence 2.0:** the execution evidence graph is now
+  cross-linked with the static repository graphs via the Repository Advisor
+  (`ENABLE_REPOSITORY_ADVISOR`), which ranks next targets and feeds
+  `planner.ingest`. See `docs/repository_intelligence.md`.
 - **LLM-assisted reflection:** `reflect_on` is a pure function; a provider-backed
   variant could replace the deterministic heuristics behind the same interface,
   mirroring the `ReflectionProvider` protocol in the Planner Stack.
