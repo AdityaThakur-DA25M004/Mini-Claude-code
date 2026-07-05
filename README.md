@@ -16,7 +16,9 @@ integration, and a Streamlit demo UI.
 
 ## Highlights
 
-- LangGraph agent loop with tool calls, streaming responses, and episodic memory.
+- Iterative **Observe → Think → Act → Observe** agent loop with incremental
+  planning, tool calls, streaming responses, episodic memory, and bounded
+  stopping conditions (iteration / tool-round / stagnation caps).
 - AST-aware RAG: Tree-sitter chunking → FAISS → optional cross-encoder reranking.
 - Docker-first sandbox (network-disabled, read-only root, memory-capped).
 - Automated pytest generation with self-correcting TDD loop.
