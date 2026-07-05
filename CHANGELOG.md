@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Added a dedicated Review Agent (`agent/review_agent/`, `ENABLE_REVIEW_AGENT`)
+  that evaluates generated edits **before completion**. Deterministic-first
+  (reusing `ast`, the repository graphs, `ImpactAnalyzer`, and `review.metrics`):
+  checks correctness, regression risk, missing tests, duplicated/unnecessary
+  logic, architectural consistency, style, and maintainability, plus completion
+  verification (task done, planned tasks done, edit scope, impacted tests,
+  confidence justified). Emits structured findings (severity/confidence/
+  explanation/affected files/suggested fix) and a decision the loop consumes:
+  critical → return to editing, major → reduce confidence + iterate,
+  minor/informational → record. Runs as one new graph node on the completion edge
+  (a no-op when disabled), bounded by `MAX_REVIEW_ROUNDS`; escalates to the LLM
+  only when deterministic checks are inconclusive and `ENABLE_REVIEW_AGENT_LLM` is
+  set. Emits a Historian `ReviewAgentCompleted` event. Backward compatible: new
+  package, optional `AgentState` fields, flags default off. See
+  `docs/review_agent.md`.
 - Added Repository Intelligence 2.0 — the Repository Advisor (`agent/repository/`
   advisor/coverage/exploration, `ENABLE_REPOSITORY_ADVISOR`). Turns repository
   intelligence from a passive lookup service into an active planner input: ranked

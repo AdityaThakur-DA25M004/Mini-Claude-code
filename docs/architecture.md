@@ -30,8 +30,15 @@ flowchart LR
     Observe --> Reflect["reflect — strategy eval (no-op unless enabled)"]
     Reflect -- "should_iterate: continue" --> Model
     Reflect -- "should_iterate: end (guard)" --> Finalize
+    Model -- "confident answer" --> Review["review — evaluate edits (no-op unless enabled)"]
+    Review -- "review_router: reedit" --> Model
+    Review -- "review_router: finalize" --> Finalize
     Finalize --> End(("end"))
 ```
+
+> The "confident answer" edge from **model** routes through **review** (the
+> Review Agent) before **finalize**. When the review agent is disabled it is a
+> transparent no-op straight to finalize.
 
 - **Observe** (`agent/loop.py::observe`) turns raw tool results into structured
   observations and *incrementally* revises the running plan — planning happens
@@ -87,6 +94,18 @@ overview and picks a search strategy. A thin bridge
 (seeding high-value **unexplored** tasks) and surfaces them as transient model
 guidance. Fully backward compatible — the planner's `recommendations` kwarg
 defaults to `None`. See `docs/repository_intelligence.md`.
+
+### Review Agent (`agent/review_agent/`, opt-in)
+
+Setting `ENABLE_REVIEW_AGENT=true` inserts a `review` node on the completion edge
+that evaluates the turn's **generated edits before finalizing**. It is
+deterministic-first (reusing `ast`, the repository graphs, `ImpactAnalyzer`, and
+`review.metrics`), emits structured findings (severity/confidence/explanation/
+affected files/suggested fix), and returns a decision the loop acts on: a
+**critical** finding routes back to editing, a **major** one reduces confidence
+and allows another pass, **minor/informational** are recorded. Bounded by
+`MAX_REVIEW_ROUNDS`; the LLM is consulted only when deterministic checks are
+inconclusive and `ENABLE_REVIEW_AGENT_LLM` is set. See `docs/review_agent.md`.
 
 The project is split into narrow modules:
 
