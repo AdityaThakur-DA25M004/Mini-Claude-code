@@ -56,3 +56,8 @@ class AgentState(TypedDict, total=False):
     review_findings: list[dict[str, Any]]       # findings (severity/confidence/explanation/...)
     review_decision: str                        # return_to_editing | iterate | accept
     review_rounds: int                          # review passes this turn (bounds re-edits)
+
+    # ── Verification Pipeline (gated by enable_verification_pipeline) ──────────
+    # Populated only when the staged pipeline gates completion.
+    verification_report: dict[str, Any]         # full staged report (stages + decision)
+    verification_stages: list[dict[str, Any]]   # per-stage status/confidence/findings

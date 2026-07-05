@@ -145,7 +145,10 @@ def _review_guidance(state: AgentState) -> str:
     what to fix (critical + major findings). Empty when the review agent is off or
     the last review accepted — so it never changes default behavior.
     """
-    if not getattr(settings, "enable_review_agent", False):
+    if not (
+        getattr(settings, "enable_review_agent", False)
+        or getattr(settings, "enable_verification_pipeline", False)
+    ):
         return ""
     decision = state.get("review_decision")
     if decision not in ("return_to_editing", "iterate"):

@@ -78,6 +78,11 @@ class EventType(str, enum.Enum):
     # change, and the verification summary.
     ReviewAgentCompleted = "ReviewAgentCompleted"
 
+    # Verification Pipeline event: one VerificationPipelineCompleted per staged
+    # verification pass, carrying per-stage status/confidence, the aggregate
+    # decision, finding counts, duration, and confidence change.
+    VerificationPipelineCompleted = "VerificationPipelineCompleted"
+
     # Tool Orchestrator events (Architecture V2.1, Phase 5).
     ToolRegistered = "ToolRegistered"
     ToolSelected = "ToolSelected"

@@ -124,6 +124,17 @@ if Field is not None:
         )
         max_review_rounds: int = Field(default=2, alias="MAX_REVIEW_ROUNDS")
 
+        # Verification Pipeline: replace the single-pass completion check with an
+        # explicit seven-stage pipeline (static analysis, repository consistency,
+        # dependency validation, targeted test discovery, test execution,
+        # regression prediction, review agent). Off by default. When on, the
+        # review gate runs the staged pipeline instead of the Review Agent alone;
+        # each stage reports status/confidence/findings, the planner consumes the
+        # result before completion, and a failing pipeline triggers replanning.
+        enable_verification_pipeline: bool = Field(
+            default=False, alias="ENABLE_VERIFICATION_PIPELINE"
+        )
+
 else:
 
     @dataclass(slots=True)
@@ -180,6 +191,9 @@ else:
             os.getenv("ENABLE_REVIEW_AGENT_LLM", "false").lower() == "true"
         )
         max_review_rounds: int = int(os.getenv("MAX_REVIEW_ROUNDS", "2"))
+        enable_verification_pipeline: bool = (
+            os.getenv("ENABLE_VERIFICATION_PIPELINE", "false").lower() == "true"
+        )
 
 
 @lru_cache(maxsize=1)

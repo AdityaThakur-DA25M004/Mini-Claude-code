@@ -93,6 +93,8 @@ class TestEvent:
             "IterationCompleted",
             # Review Agent event.
             "ReviewAgentCompleted",
+            # Verification Pipeline event.
+            "VerificationPipelineCompleted",
             # Tool Orchestrator events (Architecture V2.1, Phase 5).
             "ToolRegistered", "ToolSelected", "ToolExecutionStarted",
             "ToolExecutionCompleted", "ToolExecutionFailed",

@@ -182,6 +182,54 @@ def ingest(
     return {"goal": goal or tg.get("goal", ""), "tasks": tasks, "next_objective": next_obj, "status": status}
 
 
+def record_verification(
+    task_graph: dict[str, Any] | None,
+    report: dict[str, Any],
+) -> dict[str, Any]:
+    """Fold a Verification Pipeline result into the task graph (triggers replan).
+
+    When the staged pipeline does not accept the turn, the planner should react
+    *before* completion: bump ``attempts`` on the active work (which
+    :func:`agent.reasoning.reflection.reflect_on` reads to set ``should_replan``)
+    and, for a hard failure, append an explicit remediation task so the run has
+    open work again. A passing/accepted report is a no-op.
+
+    Backward compatible: returns the graph unchanged when there is no graph or the
+    report accepted the turn, so non-reasoning callers are unaffected.
+    """
+    if not task_graph or not task_graph.get("tasks"):
+        return task_graph or {}
+    decision = report.get("decision", "accept")
+    if decision == "accept":
+        return task_graph
+
+    tasks = [dict(t) for t in task_graph["tasks"]]
+    for t in tasks:
+        if t["status"] == RUNNING:
+            t["attempts"] = t.get("attempts", 0) + 1
+
+    failed_stages = [
+        s.get("name", "") for s in report.get("stages", [])
+        if s.get("status") == "failed"
+    ]
+    if decision == "return_to_editing":
+        detail = ", ".join(failed_stages) or "verification"
+        objective = f"fix verification failures ({detail})"
+        if _find_by_objective(tasks, objective) is None:
+            remediation = new_task(objective, kind="edit")
+            remediation["status"] = PENDING
+            tasks.append(remediation)
+
+    tasks = reprioritize(tasks)
+    next_obj = next((t["objective"] for t in tasks if t["status"] not in TERMINAL_STATUSES), "")
+    return {
+        **task_graph,
+        "tasks": tasks,
+        "next_objective": next_obj,
+        "status": "in_progress" if next_obj else task_graph.get("status", "in_progress"),
+    }
+
+
 def open_tasks(task_graph: dict[str, Any] | None) -> list[dict[str, Any]]:
     """Non-terminal tasks."""
     return [t for t in (task_graph or {}).get("tasks", []) if t["status"] not in TERMINAL_STATUSES]
