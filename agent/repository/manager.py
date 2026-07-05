@@ -290,6 +290,102 @@ class RepositoryManager:
         )
         return ranked
 
+    # ── advisory (Repository Intelligence 2.0) ────────────────────────────────
+
+    def snapshot(self, snapshot: RepositorySnapshot | None = None) -> RepositorySnapshot:
+        """Return the active snapshot (the given one, or the cached one).
+
+        Additive public accessor so advisory callers can iterate files without
+        reaching into the cache; raises :class:`ManagerError` if none is cached.
+        """
+        return self._require_snapshot(snapshot)
+
+    def has_snapshot(self) -> bool:
+        """True when a snapshot has already been parsed (advisory is available)."""
+        return self._cache.get_snapshot() is not None
+
+    def recommend(
+        self,
+        objective: str,
+        *,
+        task_type: str = "",
+        strategy: Any = None,
+        explored: set[str] | None = None,
+        prior_searches: list[str] | None = None,
+        focus_files: list[str] | None = None,
+        limit: int = 8,
+        snapshot: RepositorySnapshot | None = None,
+    ) -> Any:
+        """Rank what to explore/edit next for *objective* (Requirement 1).
+
+        Wires the cached graphs into :class:`~agent.repository.advisor.RepositoryAdvisor`.
+        """
+        from agent.repository.advisor import RepositoryAdvisor
+        from agent.repository.exploration import choose_strategy
+
+        snap = self._require_snapshot(snapshot)
+        cov = self.coverage(explored, snapshot=snap)
+        chosen = strategy or choose_strategy(task_type, cov, objective)
+        result = RepositoryAdvisor().recommend(
+            objective,
+            snap,
+            symbol_index=self.get_symbol_index(snap),
+            call_graph=self.get_call_graph(snap),
+            import_graph=self.get_import_graph(snap),
+            dependency_graph=self.get_dependency_graph(snap),
+            repo_map=self.get_repository_map(snap),
+            task_type=task_type,
+            strategy=chosen,
+            explored=explored,
+            prior_searches=prior_searches,
+            focus_files=focus_files,
+            coverage=cov,
+            limit=limit,
+        )
+        self._emit(
+            EventType.RepositoryRanked,
+            query=objective[:100],
+            candidates=result.metadata.get("candidates", 0),
+            task_type=task_type,
+        )
+        return result
+
+    def coverage(
+        self,
+        explored: set[str] | None,
+        *,
+        snapshot: RepositorySnapshot | None = None,
+    ) -> Any:
+        """Estimate repository/subsystem coverage from an explored set (Requirement 2)."""
+        from agent.repository import coverage as coverage_mod
+
+        snap = self._require_snapshot(snapshot)
+        return coverage_mod.compute(
+            snap,
+            self.get_repository_map(snap),
+            explored,
+            import_graph=self.get_import_graph(snap),
+            call_graph=self.get_call_graph(snap),
+        )
+
+    def architectural_overview(
+        self,
+        *,
+        objective: str = "",
+        snapshot: RepositorySnapshot | None = None,
+    ) -> Any:
+        """Build a pre-edit architectural understanding (Requirement 5)."""
+        from agent.repository import exploration as exploration_mod
+
+        snap = self._require_snapshot(snapshot)
+        return exploration_mod.build_overview(
+            snap,
+            self.get_repository_map(snap),
+            import_graph=self.get_import_graph(snap),
+            call_graph=self.get_call_graph(snap),
+            objective=objective,
+        )
+
     def metrics(self, snapshot: RepositorySnapshot | None = None) -> RepositoryMetrics:
         """Compute aggregate statistics from the snapshot (or cached one)."""
         snap = self._require_snapshot(snapshot)

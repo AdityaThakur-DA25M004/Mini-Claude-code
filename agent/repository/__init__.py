@@ -3,6 +3,16 @@
 Public API: import everything from this package rather than from sub-modules.
 """
 
+from agent.repository.advisor import RepositoryAdvisor
+from agent.repository.advisor_models import (
+    ArchitecturalOverview,
+    ExplorationStrategy,
+    Recommendation,
+    RecommendationKind,
+    RecommendationSet,
+    RepositoryCoverageReport,
+    SubsystemCoverage,
+)
 from agent.repository.cache import InMemoryRepositoryCache
 from agent.repository.call_graph import CallGraph
 from agent.repository.dependency_graph import DependencyGraph
@@ -74,6 +84,11 @@ __all__ = [
     "RankingEngine",
     "InMemoryRepositoryCache",
     "RepositoryManager",
+    # Repository Intelligence 2.0 — advisory
+    "RepositoryAdvisor",
+    "Recommendation", "RecommendationKind", "RecommendationSet",
+    "RepositoryCoverageReport", "SubsystemCoverage",
+    "ArchitecturalOverview", "ExplorationStrategy",
     # Protocols
     "ParserProvider", "GraphProvider", "ImpactProvider",
     "RankingProvider", "RepositoryProvider",
