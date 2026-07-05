@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import os
 
+from agent.loop import finalize, observe, should_iterate
 from agent.nodes import call_model, call_tools, should_continue
+from agent.reasoning.reflection import reflect
 from agent.state import AgentState
 from config import settings
 
@@ -17,12 +19,40 @@ if settings.langsmith_api_key:
 try:
     from langgraph.graph import END, StateGraph
 
+    # Iterative reasoning loop (Observe -> Think -> Act -> Observe).
+    #
+    #   model (Think/Act) --should_continue--> tools (Act) --> observe --> reflect
+    #        |                                                                  |
+    #        | end                                              should_iterate  |
+    #        v                                                                  v
+    #     finalize <------------------- end -----------------------------  continue -> model
+    #        |
+    #        v
+    #       END
+    #
+    # The pre-existing ``model`` and ``tools`` nodes are reused unchanged. The
+    # loop inserts ``observe`` (fold tool outputs into structured observations +
+    # revise the incremental plan + reasoning enrichment), ``reflect``
+    # (strategy evaluation — a no-op unless the reasoning loop is enabled), and
+    # ``finalize`` (record the stop reason). ``should_iterate`` enforces the
+    # iteration/round/stagnation caps (and, when enabled, adaptive termination)
+    # before handing control back to the model for the next Think phase.
     builder = StateGraph(AgentState)
     builder.add_node("model", call_model)
     builder.add_node("tools", call_tools)
+    builder.add_node("observe", observe)
+    builder.add_node("reflect", reflect)
+    builder.add_node("finalize", finalize)
     builder.set_entry_point("model")
-    builder.add_conditional_edges("model", should_continue, {"tools": "tools", "end": END})
-    builder.add_edge("tools", "model")
+    builder.add_conditional_edges(
+        "model", should_continue, {"tools": "tools", "end": "finalize"}
+    )
+    builder.add_edge("tools", "observe")
+    builder.add_edge("observe", "reflect")
+    builder.add_conditional_edges(
+        "reflect", should_iterate, {"continue": "model", "end": "finalize"}
+    )
+    builder.add_edge("finalize", END)
     graph = builder.compile()
 except Exception:
     class SimpleGraph:

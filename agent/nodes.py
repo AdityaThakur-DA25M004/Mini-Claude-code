@@ -30,12 +30,22 @@ CHAT_SYSTEM = (
     "  - review_code: get a structured review of a snippet\n"
     "  - index_repo: clone+index a GitHub repo\n"
     "  - review_pr: review a GitHub PR (preview only)\n\n"
+    "You operate as an ITERATIVE reasoning loop: Observe -> Think -> Act -> "
+    "Observe. On each turn you observe the latest tool results, think about what "
+    "they mean for the goal, act by calling the next tool, and observe again. "
+    "Plan INCREMENTALLY — do not commit to a full plan up front; refine it as "
+    "each tool output teaches you something. Inspect every tool result before "
+    "deciding the next step: if it changes your plan, adjust and pick a different "
+    "tool. TERMINATE by replying WITHOUT any tool call as soon as you are "
+    "confident the goal is met (or you are genuinely blocked) — do not keep "
+    "calling tools once you can answer.\n\n"
     "CRITICAL behavior rules:\n"
     "1. When a task needs information or an action, CALL the tool immediately. "
     "Do NOT ask permission or say 'I could' / 'would you like me to' — just act.\n"
-    "2. For multi-step tasks, PLAN then CHAIN tools: e.g. read_file → propose an "
-    "edit → write_and_test → if tests fail, read the output and fix → repeat. "
-    "Keep going until the task is done or you are blocked.\n"
+    "2. For multi-step tasks, CHAIN tools one observation at a time: e.g. "
+    "read_file → propose an edit → write_and_test → if tests fail, read the "
+    "output and fix → repeat. Keep going until the task is done or you are "
+    "blocked, then stop and answer.\n"
     "3. Prefer write_and_test over describing changes — make the change and let "
     "the tests verify it. If write_and_test reports rolled_back=true, the tests "
     "failed; inspect the output and try a corrected edit.\n"
@@ -76,6 +86,54 @@ def _ensure_system(messages: list) -> list:
     return [SystemMessage(content=CHAT_SYSTEM), *messages]
 
 
+def _reasoning_guidance(state: AgentState) -> str:
+    """Build transient steering text from the reasoning state (Goals 2, 4, 7).
+
+    Surfaces the planner's next objective, gap-driven retrieval hints, and
+    low-value tools to avoid. Returned as text to inject as a per-call system
+    message — it is NOT persisted to ``messages``, so history stays clean and the
+    behavior is identical when the reasoning loop is disabled (empty string).
+    """
+    if not getattr(settings, "enable_reasoning_loop", False):
+        return ""
+    parts: list[str] = []
+    next_obj = (state.get("task_graph", {}) or {}).get("next_objective")
+    if next_obj:
+        parts.append(f"Current objective: {next_obj}")
+    hints = state.get("retrieval_hints", []) or []
+    if hints:
+        try:
+            from agent.reasoning import retrieval as retrieval_mod
+
+            text = retrieval_mod.render_hint_text(hints)
+            if text:
+                parts.append(text)
+        except Exception:  # pragma: no cover - defensive
+            pass
+    try:
+        from agent.reasoning import effectiveness as effectiveness_mod
+
+        low = effectiveness_mod.low_value_tools(state.get("tool_effectiveness", {}) or {})
+        if low:
+            parts.append(f"Avoid these low-value tools this run: {', '.join(low)}.")
+    except Exception:  # pragma: no cover - defensive
+        pass
+    return "\n".join(parts)
+
+
+def _apply_reasoning_guidance(state: AgentState, messages: list) -> list:
+    """Prepend a transient guidance system message when the reasoning loop is on."""
+    guidance = _reasoning_guidance(state)
+    if not guidance:
+        return messages
+    try:
+        from langchain_core.messages import SystemMessage
+
+        return [SystemMessage(content=guidance), *messages]
+    except Exception:
+        return [{"role": "system", "content": guidance}, *messages]
+
+
 @span("call_model")
 @retry_api()
 def call_model(state: AgentState) -> dict[str, Any]:
@@ -97,7 +155,8 @@ def call_model(state: AgentState) -> dict[str, Any]:
             streaming=True,        # enables token streaming via graph.stream(stream_mode="messages")
             max_tokens=8096,       # prevents Haiku from truncating large tool call responses
         )
-        model_response = model.bind_tools(TOOLS).invoke(_ensure_system(messages))
+        model_input = _apply_reasoning_guidance(state, _ensure_system(messages))
+        model_response = model.bind_tools(TOOLS).invoke(model_input)
         try:
             from utils.cost import cost_from_response
             turn_cost = cost_from_response(settings.anthropic_model, model_response)
