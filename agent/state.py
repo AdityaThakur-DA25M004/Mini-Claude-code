@@ -49,3 +49,10 @@ class AgentState(TypedDict, total=False):
     # Populated only when the Repository Advisor is enabled AND a snapshot exists.
     repo_recommendations: list[dict[str, Any]]  # ranked next targets from the advisor
     repo_coverage: dict[str, Any]               # repository/subsystem coverage + sufficiency
+
+    # ── Review Agent (gated by enable_review_agent) ───────────────────────────
+    # Populated only when the Review Agent gates completion.
+    review_report: dict[str, Any]               # full structured review report
+    review_findings: list[dict[str, Any]]       # findings (severity/confidence/explanation/...)
+    review_decision: str                        # return_to_editing | iterate | accept
+    review_rounds: int                          # review passes this turn (bounds re-edits)

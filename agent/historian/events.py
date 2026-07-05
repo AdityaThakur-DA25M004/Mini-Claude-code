@@ -73,6 +73,11 @@ class EventType(str, enum.Enum):
     # evidence additions, tool usefulness, stopping rationale) — Goal 10.
     IterationCompleted = "IterationCompleted"
 
+    # Review Agent event: one ReviewAgentCompleted per pre-completion review,
+    # carrying finding counts by severity, the decision, duration, confidence
+    # change, and the verification summary.
+    ReviewAgentCompleted = "ReviewAgentCompleted"
+
     # Tool Orchestrator events (Architecture V2.1, Phase 5).
     ToolRegistered = "ToolRegistered"
     ToolSelected = "ToolSelected"

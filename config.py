@@ -111,6 +111,19 @@ if Field is not None:
             default=False, alias="ENABLE_REPOSITORY_ADVISOR"
         )
 
+        # Review Agent: deterministic-first evaluation of generated edits before
+        # completion. Off by default. When on, a review node gates the model's
+        # completion — critical findings return to editing, major findings reduce
+        # confidence and allow another pass. `enable_review_agent_llm` additionally
+        # permits LLM escalation when deterministic checks are inconclusive.
+        enable_review_agent: bool = Field(
+            default=False, alias="ENABLE_REVIEW_AGENT"
+        )
+        enable_review_agent_llm: bool = Field(
+            default=False, alias="ENABLE_REVIEW_AGENT_LLM"
+        )
+        max_review_rounds: int = Field(default=2, alias="MAX_REVIEW_ROUNDS")
+
 else:
 
     @dataclass(slots=True)
@@ -160,6 +173,13 @@ else:
         enable_repository_advisor: bool = (
             os.getenv("ENABLE_REPOSITORY_ADVISOR", "false").lower() == "true"
         )
+        enable_review_agent: bool = (
+            os.getenv("ENABLE_REVIEW_AGENT", "false").lower() == "true"
+        )
+        enable_review_agent_llm: bool = (
+            os.getenv("ENABLE_REVIEW_AGENT_LLM", "false").lower() == "true"
+        )
+        max_review_rounds: int = int(os.getenv("MAX_REVIEW_ROUNDS", "2"))
 
 
 @lru_cache(maxsize=1)
