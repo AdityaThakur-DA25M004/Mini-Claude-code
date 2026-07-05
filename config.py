@@ -38,6 +38,14 @@ if Field is not None:
         prompt_version: str = Field(default="code_gen_v1", alias="PROMPT_VERSION")
         chunk_size: int = Field(default=1200, alias="CHUNK_SIZE")
         max_corrections: int = Field(default=3, alias="MAX_CORRECTIONS")
+        # Iterative reasoning loop (Observe -> Think -> Act -> Observe) guards.
+        # max_tool_rounds: hard ceiling on tool-call rounds within a single turn.
+        # max_iterations: hard ceiling on full Observe->Think->Act cycles.
+        # max_repeated_actions: stagnation guard — stop if the same tool call
+        # (name + args) repeats this many times with no progress.
+        max_tool_rounds: int = Field(default=12, alias="MAX_TOOL_ROUNDS")
+        max_iterations: int = Field(default=25, alias="MAX_ITERATIONS")
+        max_repeated_actions: int = Field(default=3, alias="MAX_REPEATED_ACTIONS")
         sandbox_timeout_s: int = Field(default=20, alias="SANDBOX_TIMEOUT_S")
         eval_concurrency: int = Field(default=8, alias="EVAL_CONCURRENCY")
         cache_dir: Path = Field(default=Path(".cache/llm"), alias="CACHE_DIR")
@@ -77,6 +85,23 @@ if Field is not None:
             default=False, alias="ENABLE_TOOL_ORCHESTRATOR"
         )
 
+        # Iterative Agent Loop evolution: reasoning-aware Observe, explicit
+        # Planner, confidence/evidence tracking, tool effectiveness, semantic
+        # stagnation, evidence graph, dynamic-retrieval hints, Reflection node,
+        # and adaptive termination. Off by default — the loop behaves exactly as
+        # before (observe returns identical keys, reflect is a no-op).
+        enable_reasoning_loop: bool = Field(
+            default=False, alias="ENABLE_REASONING_LOOP"
+        )
+        # Confidence threshold above which the loop may terminate early when all
+        # known tasks are complete (adaptive termination, Goal 9).
+        reasoning_confidence_threshold: float = Field(
+            default=0.75, alias="REASONING_CONFIDENCE_THRESHOLD"
+        )
+        # Number of distinct-but-semantically-equivalent actions pursuing the
+        # same objective before the loop declares semantic stagnation (Goal 5).
+        max_semantic_repeats: int = Field(default=3, alias="MAX_SEMANTIC_REPEATS")
+
 else:
 
     @dataclass(slots=True)
@@ -95,6 +120,9 @@ else:
         prompt_version: str = os.getenv("PROMPT_VERSION", "code_gen_v1")
         chunk_size: int = int(os.getenv("CHUNK_SIZE", "1200"))
         max_corrections: int = int(os.getenv("MAX_CORRECTIONS", "3"))
+        max_tool_rounds: int = int(os.getenv("MAX_TOOL_ROUNDS", "12"))
+        max_iterations: int = int(os.getenv("MAX_ITERATIONS", "25"))
+        max_repeated_actions: int = int(os.getenv("MAX_REPEATED_ACTIONS", "3"))
         sandbox_timeout_s: int = int(os.getenv("SANDBOX_TIMEOUT_S", "20"))
         eval_concurrency: int = int(os.getenv("EVAL_CONCURRENCY", "8"))
         cache_dir: Path = Path(os.getenv("CACHE_DIR", ".cache/llm"))
@@ -113,6 +141,13 @@ else:
         enable_tool_orchestrator: bool = (
             os.getenv("ENABLE_TOOL_ORCHESTRATOR", "false").lower() == "true"
         )
+        enable_reasoning_loop: bool = (
+            os.getenv("ENABLE_REASONING_LOOP", "false").lower() == "true"
+        )
+        reasoning_confidence_threshold: float = float(
+            os.getenv("REASONING_CONFIDENCE_THRESHOLD", "0.75")
+        )
+        max_semantic_repeats: int = int(os.getenv("MAX_SEMANTIC_REPEATS", "3"))
 
 
 @lru_cache(maxsize=1)

@@ -67,6 +67,12 @@ class EventType(str, enum.Enum):
     CacheMiss = "CacheMiss"
     ManifestUpdated = "ManifestUpdated"
 
+    # Reasoning loop events (Iterative Agent Loop evolution).
+    # One IterationCompleted event carries the full per-iteration reasoning
+    # snapshot (observation summary, planner updates, confidence change,
+    # evidence additions, tool usefulness, stopping rationale) — Goal 10.
+    IterationCompleted = "IterationCompleted"
+
     # Tool Orchestrator events (Architecture V2.1, Phase 5).
     ToolRegistered = "ToolRegistered"
     ToolSelected = "ToolSelected"

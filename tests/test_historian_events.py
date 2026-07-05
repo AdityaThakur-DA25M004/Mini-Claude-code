@@ -89,6 +89,8 @@ class TestEvent:
             "RepositoryScanStarted", "RepositoryScanCompleted",
             "FilesChanged", "IncrementalRebuildStarted", "IncrementalRebuildCompleted",
             "CacheHit", "CacheMiss", "ManifestUpdated",
+            # Reasoning loop events (Iterative Agent Loop evolution).
+            "IterationCompleted",
             # Tool Orchestrator events (Architecture V2.1, Phase 5).
             "ToolRegistered", "ToolSelected", "ToolExecutionStarted",
             "ToolExecutionCompleted", "ToolExecutionFailed",

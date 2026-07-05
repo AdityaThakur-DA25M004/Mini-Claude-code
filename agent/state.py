@@ -21,3 +21,26 @@ class AgentState(TypedDict, total=False):
     prompt_version: str    # which prompt YAML was used for this run
     cost_usd: float        # accumulated USD cost of model calls this run
     tool_rounds: int       # number of tool-call rounds (agentic loop guard)
+
+    # ── Iterative reasoning loop (Observe -> Think -> Act -> Observe) ──────────
+    iterations: int              # completed Observe->Think->Act cycles this turn
+    plan: dict[str, Any]         # incremental plan: goal + accumulated steps
+    observations: list[dict[str, Any]]  # structured record of tool observations
+    action_signatures: list[str]  # recent tool-call signatures (stagnation guard)
+    stop_reason: str             # why the loop terminated (for observability)
+    finished: bool               # explicit terminal flag set by the loop
+    _observed_message_count: int  # internal: messages already folded into observations
+
+    # ── Reasoning loop (agent/reasoning; gated by enable_reasoning_loop) ───────
+    # All optional and populated only when the reasoning loop is enabled, so the
+    # default graph behavior is unchanged.
+    reasoning: dict[str, Any]        # latest intelligent-observation analysis (Goal 1)
+    confidence: dict[str, Any]       # overall/per-task confidence + trend (Goal 3)
+    evidence: dict[str, Any]         # collected vs missing evidence (Goal 3)
+    task_graph: dict[str, Any]       # explicit planner task graph (Goal 2)
+    tool_effectiveness: dict[str, Any]  # per-tool usefulness/latency/failures (Goal 4)
+    evidence_graph: dict[str, Any]   # explored files/symbols + relations (Goal 6)
+    reflection: dict[str, Any]       # strategy-evaluation output (Goal 8)
+    retrieval_hints: list[dict[str, Any]]  # gap-driven retrieval suggestions (Goal 7)
+    reasoning_trace: list[dict[str, Any]]  # per-iteration telemetry snapshots (Goal 10)
+    semantic_keys: list[str]         # normalized strategy keys for semantic stagnation (Goal 5)
