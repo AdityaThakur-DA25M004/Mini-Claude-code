@@ -27,6 +27,10 @@ if Field is not None:
 
         anthropic_api_key: str = Field(default="", alias="ANTHROPIC_API_KEY")
         anthropic_model: str = Field(default="claude-3-5-sonnet-latest", alias="ANTHROPIC_MODEL")
+        # Optional base URL override for the Anthropic client. Point this at any
+        # Anthropic-compatible server (e.g. LM Studio at http://127.0.0.1:1234) to
+        # run against a local model. Empty → the real Anthropic API (default).
+        anthropic_base_url: str = Field(default="", alias="ANTHROPIC_BASE_URL")
         openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")
         github_token: str = Field(default="", alias="GITHUB_TOKEN")
         langsmith_api_key: str = Field(default="", alias="LANGSMITH_API_KEY")
@@ -143,6 +147,7 @@ else:
 
         anthropic_api_key: str = os.getenv("ANTHROPIC_API_KEY", "")
         anthropic_model: str = os.getenv("ANTHROPIC_MODEL", "claude-3-5-sonnet-latest")
+        anthropic_base_url: str = os.getenv("ANTHROPIC_BASE_URL", "")
         openai_api_key: str = os.getenv("OPENAI_API_KEY", "")
         github_token: str = os.getenv("GITHUB_TOKEN", "")
         langsmith_api_key: str = os.getenv("LANGSMITH_API_KEY", "")

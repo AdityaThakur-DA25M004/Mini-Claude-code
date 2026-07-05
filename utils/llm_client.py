@@ -97,7 +97,11 @@ def _call_anthropic(prompt: str, system: str, model: str, max_tokens: int) -> LL
         raise RuntimeError("ANTHROPIC_API_KEY is not configured.")
     from anthropic import Anthropic
 
-    client = Anthropic(api_key=settings.anthropic_api_key)
+    base_url = getattr(settings, "anthropic_base_url", "")
+    client = Anthropic(
+        api_key=settings.anthropic_api_key,
+        **({"base_url": base_url} if base_url else {}),
+    )
     kwargs: dict = dict(
         model=model,
         max_tokens=max_tokens,

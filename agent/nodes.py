@@ -196,12 +196,17 @@ def call_model(state: AgentState) -> dict[str, Any]:
     try:
         from langchain_anthropic import ChatAnthropic
 
-        model = ChatAnthropic(
-            model=settings.anthropic_model,  # type: ignore[call-arg]
-            api_key=settings.anthropic_api_key,  # type: ignore[arg-type]
-            streaming=True,        # enables token streaming via graph.stream(stream_mode="messages")
-            max_tokens=8096,       # prevents Haiku from truncating large tool call responses
-        )
+        model_kwargs: dict[str, Any] = {
+            "model": settings.anthropic_model,
+            "api_key": settings.anthropic_api_key,
+            "streaming": True,     # enables token streaming via graph.stream(stream_mode="messages")
+            "max_tokens": 8096,    # prevents Haiku from truncating large tool call responses
+        }
+        # Point at any Anthropic-compatible server (e.g. LM Studio) when set.
+        base_url = getattr(settings, "anthropic_base_url", "")
+        if base_url:
+            model_kwargs["base_url"] = base_url
+        model = ChatAnthropic(**model_kwargs)  # type: ignore[arg-type]
         model_input = _apply_reasoning_guidance(state, _ensure_system(messages))
         model_response = model.bind_tools(TOOLS).invoke(model_input)
         try:
