@@ -138,9 +138,36 @@ def _reasoning_guidance(state: AgentState) -> str:
     return "\n".join(parts)
 
 
+def _review_guidance(state: AgentState) -> str:
+    """Transient steering from unresolved Review Agent findings.
+
+    When the Review Agent routed control back to editing, tell the model exactly
+    what to fix (critical + major findings). Empty when the review agent is off or
+    the last review accepted — so it never changes default behavior.
+    """
+    if not getattr(settings, "enable_review_agent", False):
+        return ""
+    decision = state.get("review_decision")
+    if decision not in ("return_to_editing", "iterate"):
+        return ""
+    findings = state.get("review_findings", []) or []
+    serious = [f for f in findings if f.get("severity") in ("critical", "major")]
+    if not serious:
+        return ""
+    lines = ["Review Agent found issues to resolve BEFORE you finish:"]
+    for f in serious[:5]:
+        files = ", ".join(f.get("affected_files", []) or []) or "—"
+        fix = f.get("suggested_fix", "")
+        lines.append(
+            f"  - [{str(f.get('severity', '')).upper()}] {f.get('explanation', '')}"
+            f" (files: {files})" + (f" → {fix}" if fix else "")
+        )
+    return "\n".join(lines)
+
+
 def _apply_reasoning_guidance(state: AgentState, messages: list) -> list:
-    """Prepend a transient guidance system message when the reasoning loop is on."""
-    guidance = _reasoning_guidance(state)
+    """Prepend a transient guidance system message (reasoning + review)."""
+    guidance = "\n".join(g for g in (_reasoning_guidance(state), _review_guidance(state)) if g)
     if not guidance:
         return messages
     try:
