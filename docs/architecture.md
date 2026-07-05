@@ -107,6 +107,22 @@ and allows another pass, **minor/informational** are recorded. Bounded by
 `MAX_REVIEW_ROUNDS`; the LLM is consulted only when deterministic checks are
 inconclusive and `ENABLE_REVIEW_AGENT_LLM` is set. See `docs/review_agent.md`.
 
+### Verification Pipeline (`agent/verification/`, opt-in)
+
+Setting `ENABLE_VERIFICATION_PIPELINE=true` upgrades the `review` node's
+single-pass check into an explicit **seven-stage** pipeline — Static Analysis,
+Repository Consistency, Dependency Validation, Targeted Test Discovery, Test
+Execution, Regression Prediction, and the Review Agent (stage 7). Each stage
+reports a **status**, **confidence**, and **findings**, reusing the Review
+Agent's `checks`/`verification`, the repository graphs, and `ImpactAnalyzer`
+(repo-dependent stages are *skipped*, not failed, without a snapshot). The
+aggregate maps to the same `review_decision` (so the router is unchanged), and
+the planner consumes the report before completion — a failing pipeline bumps task
+attempts and adds a remediation task to trigger replanning. Emits a Historian
+`VerificationPipelineCompleted` event. Backward compatible: it runs inside the
+existing `review` node and is a no-op when the flag is off. See
+`docs/verification_pipeline.md`.
+
 The project is split into narrow modules:
 
 - `agent/`: state, graph wiring, the iterative loop (`loop.py`), tools, package

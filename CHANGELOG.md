@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Added a staged **Verification Pipeline** (`agent/verification/`,
+  `ENABLE_VERIFICATION_PIPELINE`) that replaces the single-pass completion check
+  with seven explicit stages — Static Analysis, Repository Consistency,
+  Dependency Validation, Targeted Test Discovery, Test Execution, Regression
+  Prediction, and the Review Agent — each producing a **status**, **confidence**,
+  and structured **findings**. Reuses existing infrastructure (the Review Agent's
+  `checks`/`verification`, the repository graphs, and `ImpactAnalyzer`); the
+  Review Agent runs as the final stage. The planner consumes the report before
+  final completion (`planner.record_verification`), and a failing pipeline bumps
+  task attempts / adds a remediation task to **trigger replanning**. Runs inside
+  the existing `review` graph node (a no-op when disabled), bounded by
+  `MAX_REVIEW_ROUNDS`, and emits a Historian `VerificationPipelineCompleted`
+  event. Backward compatible: new package, optional `AgentState` fields, flag
+  defaults off. See `docs/verification_pipeline.md`.
 - Added a dedicated Review Agent (`agent/review_agent/`, `ENABLE_REVIEW_AGENT`)
   that evaluates generated edits **before completion**. Deterministic-first
   (reusing `ast`, the repository graphs, `ImpactAnalyzer`, and `review.metrics`):
