@@ -135,32 +135,70 @@ def check_regressions(
         baseline_id=baseline.benchmark_id,
         current_id=current.benchmark_id,
     )
+    # Track (mode, metric) already flagged at the mean level so the per-task pass
+    # only surfaces regressions the *mean hid* (offsetting task-level moves).
+    flagged: set[tuple[str, str]] = set()
     for agg in current.aggregates:
         base = base_by_mode.get(agg.mode)
         if base is None:
             continue
         report.checked_modes.append(agg.mode)
         for metric in fields:
-            cur_v = agg.means.get(metric, 0.0)
-            base_v = base.means.get(metric, 0.0)
-            delta = round(cur_v - base_v, 6)
-            threshold = _tolerance_for(metric, tol)
-            if abs(delta) <= threshold:
+            cur_v = agg.means.get(metric)
+            base_v = base.means.get(metric)
+            if cur_v is None or base_v is None:
+                continue  # unmeasured on one side — not comparable
+            finding = _finding(agg.mode, metric, base_v, cur_v, tol)
+            if finding is None:
                 continue
-            lower_better = metric in LOWER_IS_BETTER
-            regressed = (delta > 0) if lower_better else (delta < 0)
-            finding = RegressionFinding(
-                mode=agg.mode,
-                metric=metric,
-                baseline_value=round(base_v, 4),
-                current_value=round(cur_v, 4),
-                delta=delta,
-                direction="regressed" if regressed else "improved",
-                tolerance=threshold,
-            )
-            (report.regressed if regressed else report.improved).append(finding)
+            flagged.add((agg.mode, metric))
+            (report.regressed if finding.direction == "regressed"
+             else report.improved).append(finding)
+
+    # ── per-task pass: catch regressions the mean averages away ────────────────
+    cur_by = {(r.mode, r.task_id): r.metrics for r in current.results}
+    base_by = {(r.mode, r.task_id): r.metrics for r in baseline.results}
+    for (mode, task_id), cur_m in cur_by.items():
+        base_m = base_by.get((mode, task_id))
+        if base_m is None:
+            continue
+        for metric in fields:
+            if (mode, metric) in flagged:
+                continue  # already reported at the mode level
+            cur_v = getattr(cur_m, metric, None)
+            base_v = getattr(base_m, metric, None)
+            if cur_v is None or base_v is None:
+                continue
+            finding = _finding(mode, metric, float(base_v), float(cur_v), tol, task_id)
+            if finding is None or finding.direction != "regressed":
+                continue  # only surface hidden *regressions* here, not improvements
+            report.regressed.append(finding)
+
     report.passed = not report.regressed
     return report
+
+
+def _finding(
+    mode: str, metric: str, base_v: float, cur_v: float,
+    tol: dict[str, float], task_id: str = "",
+) -> RegressionFinding | None:
+    """Build a finding if the move exceeds tolerance in either direction, else None."""
+    delta = round(cur_v - base_v, 6)
+    threshold = _tolerance_for(metric, tol)
+    if abs(delta) <= threshold:
+        return None
+    lower_better = metric in LOWER_IS_BETTER
+    regressed = (delta > 0) if lower_better else (delta < 0)
+    return RegressionFinding(
+        mode=mode,
+        metric=metric,
+        baseline_value=round(base_v, 4),
+        current_value=round(cur_v, 4),
+        delta=delta,
+        direction="regressed" if regressed else "improved",
+        tolerance=threshold,
+        task_id=task_id,
+    )
 
 
 # ── trend building ──────────────────────────────────────────────────────────────
@@ -185,12 +223,15 @@ def build_trends(
             points: list[TrendPoint] = []
             for rep in ordered:
                 agg = rep.aggregate_for(mode)
-                if agg is None or metric not in agg.means:
+                if agg is None:
+                    continue
+                value = agg.means.get(metric)
+                if value is None:  # unmeasured in that run — no trend point
                     continue
                 points.append(TrendPoint(
                     benchmark_id=rep.benchmark_id,
                     created_at=rep.created_at,
-                    value=agg.means[metric],
+                    value=value,
                 ))
             if points:
                 series.append(TrendSeries(mode=mode, metric=metric, points=points))

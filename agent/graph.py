@@ -67,11 +67,11 @@ except Exception:
     class SimpleGraph:
         """Small fallback that preserves the graph.invoke interface."""
 
-        def invoke(self, state: AgentState) -> AgentState:
+        def invoke(self, state: AgentState, config: object = None) -> AgentState:
             updates = call_model(state)
             return {**state, **updates}  # type: ignore[typeddict-item]
 
-        def stream(self, state: AgentState):
+        def stream(self, state: AgentState, config: object = None):
             yield self.invoke(state)
 
     graph = SimpleGraph()  # type: ignore[assignment]

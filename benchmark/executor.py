@@ -66,6 +66,9 @@ def default_executor(
     tracer.subscribe(bus)
     set_session_id(run_id)
 
+    # NOTE: os.chdir is process-global, so this executor is safe only when the
+    # sweep runs cells sequentially (as BenchmarkRunner does). Do not parallelise
+    # cells in-process without switching to a subprocess/worktree per cell.
     repo_path = Path(task.repository)
     old_cwd: Path | None = None
     if repo_path.is_dir():
@@ -99,11 +102,22 @@ def default_executor(
         "session_id": run_id,
     }
 
+    # LangGraph's default recursion_limit is 25 graph-node steps. With the
+    # reasoning loop on, each iteration spans ~4 nodes (model→tools→observe→
+    # reflect), so a weaker/slower model that loops more can hit 25 in ~6
+    # iterations and crash *before* the loop's own bounded guards
+    # (max_iterations / max_tool_rounds / stagnation) engage. Give the graph
+    # enough headroom that those logical guards always win, keyed off the caps
+    # themselves so lowering a cap still works.
+    recursion_limit = max(
+        50, (settings.max_iterations + settings.max_tool_rounds) * 4 + 20
+    )
+
     outcome = RunOutcome()
     t0 = time.perf_counter()
     final_state: dict[str, Any] = {}
     try:
-        final_state = graph.invoke(state)
+        final_state = graph.invoke(state, config={"recursion_limit": recursion_limit})
         outcome.success = True
     except Exception as exc:  # noqa: BLE001 - record, never crash the sweep
         outcome.error = str(exc)
@@ -120,7 +134,12 @@ def default_executor(
     it, ot = _tokens(messages, extract_usage)
     outcome.input_tokens, outcome.output_tokens = it, ot
     cost = final_state.get("cost_usd") or 0.0
-    if not cost and (it or ot):
+    # Only derive cost from a public price sheet when talking to the real hosted
+    # API. Against a local/self-hosted endpoint (anthropic_base_url set) the
+    # model isn't in the price sheet, so pricing it at Claude rates would be
+    # fiction — report 0.0 instead of a made-up number.
+    base_url = getattr(settings, "anthropic_base_url", "")
+    if not cost and (it or ot) and not base_url:
         cost = cost_for_tokens(
             getattr(settings, "anthropic_model", "claude-3-5-sonnet-latest"), it, ot
         )

@@ -1,0 +1,19 @@
+{
+  "runs": 52,
+  "successful": 46,
+  "failed": 6,
+  "success_rate": 0.8846,
+  "average_runtime_ms": 28618.79,
+  "average_prompt_tokens": 6005.46,
+  "average_completion_tokens": 329.2,
+  "total_estimated_cost": 1.70183,
+  "remaining_budget": 0.5278,
+  "v21_active_since": "20260701_185810",
+  "v21_runs": 23,
+  "planner_score": 8.0,
+  "repository_score": 8.0,
+  "context_score": 7.73,
+  "tool_score": 9.0,
+  "verification_score": 5.48,
+  "schema_version": 1
+}

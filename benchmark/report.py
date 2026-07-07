@@ -29,8 +29,10 @@ LOWER_IS_BETTER = {
     "latency_ms", "prompt_tokens", "completion_tokens", "total_tokens",
     "estimated_cost", "tool_calls", "duplicate_tool_calls", "iterations",
     "planner_revisions", "review_iterations", "review_findings",
-    "verification_failures", "reused_evidence", "retrieval_count",
+    "verification_failures", "retrieval_count",
 }
+# Note: reused_evidence is deliberately *not* here — re-reading already-seen
+# files is evidence reuse (a caching benefit), not waste, so it is not penalised.
 
 # Headline metrics surfaced in the compact comparison table (in order).
 HEADLINE = [
@@ -82,7 +84,7 @@ def to_csv(report: BenchmarkReport) -> str:
         m = r.metrics.to_dict()
         writer.writerow(
             [r.task_id, r.task_category, r.mode, r.run_id, r.success, r.error]
-            + [m.get(f, "") for f in metric_fields]
+            + [("" if m.get(f) is None else m.get(f)) for f in metric_fields]
         )
     return buf.getvalue()
 
@@ -96,7 +98,9 @@ def _metric_fields(report: BenchmarkReport) -> list[str]:
 # ── Markdown ─────────────────────────────────────────────────────────────────────
 
 
-def _fmt(metric: str, value: float) -> str:
+def _fmt(metric: str, value: float | None) -> str:
+    if value is None:
+        return "n/a"
     if metric in ("task_success",):
         return f"{value * 100:.0f}%"
     if metric in ("latency_ms",):
@@ -133,11 +137,11 @@ def to_markdown(report: BenchmarkReport) -> str:
         row = [f"| {metric} "]
         for mode in report.modes:
             agg = agg_by_mode.get(mode)
-            val = (agg.means.get(metric, 0.0) if agg else 0.0)
+            val = agg.means.get(metric) if agg else None
             cell = _fmt(metric, val)
-            if agg and mode != report.baseline_mode:
-                delta = agg.deltas_vs_baseline.get(metric, 0.0)
-                if abs(delta) >= 1e-9:
+            if agg and mode != report.baseline_mode and val is not None:
+                delta = agg.deltas_vs_baseline.get(metric)
+                if delta is not None and abs(delta) >= 1e-9:
                     arrow = _delta_arrow(metric, delta)
                     cell += f" {arrow}"
             row.append(f"| {cell} ")
@@ -193,11 +197,11 @@ def to_html(report: BenchmarkReport, *, trends: list[TrendSeries] | None = None)
 
     def cell(mode: str, metric: str) -> str:
         agg = agg_by_mode.get(mode)
-        val = agg.means.get(metric, 0.0) if agg else 0.0
+        val = agg.means.get(metric) if agg else None
         txt = _html.escape(_fmt(metric, val))
-        if agg and mode != report.baseline_mode:
-            delta = agg.deltas_vs_baseline.get(metric, 0.0)
-            if abs(delta) >= 1e-9:
+        if agg and mode != report.baseline_mode and val is not None:
+            delta = agg.deltas_vs_baseline.get(metric)
+            if delta is not None and abs(delta) >= 1e-9:
                 lower_better = metric in LOWER_IS_BETTER
                 improved = (delta < 0) if lower_better else (delta > 0)
                 color = "#2ecc71" if improved else "#e74c3c"

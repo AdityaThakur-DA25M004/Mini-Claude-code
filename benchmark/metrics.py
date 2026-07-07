@@ -77,9 +77,9 @@ def extract_metrics(events: list[Event], outcome: RunOutcome) -> BenchmarkMetric
     review_events = [*reviews, *verifs]
 
     # ── Execution ────────────────────────────────────────────────────────────
-    correctness = _correctness(events)
+    correctness = _correctness(events)  # None when no test/patch signal exists
     task_success = bool(outcome.success)
-    task_completion = _task_completion(iters, task_success)
+    task_completion = _task_completion(iters)  # None when no planner snapshots
     planner_revisions = sum(
         1 for e in review_events
         if str(e.metadata.get("decision", "")) in _REPLAN_DECISIONS
@@ -105,15 +105,23 @@ def extract_metrics(events: list[Event], outcome: RunOutcome) -> BenchmarkMetric
 
     # ── Reasoning ────────────────────────────────────────────────────────────
     final_conf = _last_meta_float(iters, "confidence")
-    calibration = (1.0 - abs(final_conf - correctness)) if iters else 0.0
+    # Calibration only means something when we know the ground truth (a test
+    # signal) *and* the loop reported a confidence — otherwise it's unmeasured,
+    # not 0. (Previously it collapsed to 1 - confidence, rewarding low confidence.)
+    calibration = (
+        _clamp(1.0 - abs(final_conf - correctness))
+        if (iters and correctness is not None)
+        else None
+    )
     evidence_quality = _evidence_quality(iters)
+    planner_quality = _planner_quality(iters, planner_revisions)
     review_findings = sum(_count_findings(e) for e in review_events)
     verification_failures = _verification_failures(verifs, review_events)
 
     return BenchmarkMetrics(
         task_success=task_success,
-        task_completion=round(task_completion, 4),
-        correctness=round(correctness, 4),
+        task_completion=_round4(task_completion),
+        correctness=_round4(correctness),
         iterations=len(iters),
         planner_revisions=planner_revisions,
         review_iterations=len(review_events),
@@ -127,9 +135,9 @@ def extract_metrics(events: list[Event], outcome: RunOutcome) -> BenchmarkMetric
         retrieval_count=retrieval,
         repository_coverage=round(coverage, 4),
         final_confidence=round(final_conf, 4),
-        confidence_calibration=round(_clamp(calibration), 4),
+        confidence_calibration=_round4(calibration),
         evidence_quality=round(evidence_quality, 4),
-        planner_quality=round(task_completion, 4),
+        planner_quality=_round4(planner_quality),
         review_findings=review_findings,
         verification_failures=verification_failures,
         explored_files=explored_files,
@@ -142,11 +150,13 @@ def extract_metrics(events: list[Event], outcome: RunOutcome) -> BenchmarkMetric
 # ── helpers ─────────────────────────────────────────────────────────────────────
 
 
-def _correctness(events: list[Event]) -> float:
-    """1.0 if any test/patch event reported passing; else 0.0.
+def _correctness(events: list[Event]) -> float | None:
+    """1.0 if any test/patch passed, 0.0 if one ran but failed, None if none ran.
 
-    When no test signal exists at all the metric stays 0.0 (documented): a run
-    with no verification produces no correctness evidence.
+    Returning None (rather than 0.0) when no test/patch event exists keeps the
+    metric honest: a run with no verification has *unmeasured* correctness, and
+    conflating that with "incorrect" made correctness a dead 0.0 for every mode
+    on tasks that never execute tests.
     """
     saw_test = False
     passed = False
@@ -155,23 +165,42 @@ def _correctness(events: list[Event]) -> float:
             saw_test = True
             if e.metadata.get("passed") is True:
                 passed = True
-    return 1.0 if (saw_test and passed) else 0.0
+    if not saw_test:
+        return None
+    return 1.0 if passed else 0.0
 
 
-def _task_completion(iters: list[Event], success: bool) -> float:
+def _task_completion(iters: list[Event]) -> float | None:
     """Fraction of planned tasks resolved, from the reasoning snapshots.
 
     Uses the first snapshot's open-task count as the denominator and the last
-    snapshot's as the remainder. Falls back to the binary success signal when the
-    reasoning loop is off (no snapshots).
+    snapshot's as the remainder. Returns None when there are no snapshots (the
+    mode has no notion of planned tasks) or when none were ever recorded — so
+    baseline and reasoning modes are never compared under different formulas.
     """
     if not iters:
-        return 1.0 if success else 0.0
+        return None
     initial = _meta_int(iters[0], "open_tasks")
     final = _meta_int(iters[-1], "open_tasks")
     if initial <= 0:
-        return 1.0 if final == 0 else 0.0
+        return None  # no planned tasks recorded — nothing to measure
     return _clamp((initial - final) / initial)
+
+
+def _planner_quality(iters: list[Event], planner_revisions: int) -> float | None:
+    """Evidence gathered per plan, discounted by replans (churn).
+
+    A distinct signal from task_completion (which it used to merely alias): a
+    good planner collects the evidence it needs with few forced replans. None
+    when the mode emitted no reasoning snapshots.
+    """
+    if not iters:
+        return None
+    return _clamp(_evidence_quality(iters) / (1 + planner_revisions))
+
+
+def _round4(v: float | None) -> float | None:
+    return None if v is None else round(v, 4)
 
 
 def _tool_calls(

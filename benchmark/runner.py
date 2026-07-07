@@ -174,14 +174,18 @@ def aggregate(
     for r in results:
         by_mode[r.mode].append(r)
 
-    def means_for(mode: str) -> dict[str, float]:
+    def means_for(mode: str) -> dict[str, float | None]:
         rows = by_mode.get(mode, [])
-        if not rows:
-            return {f: 0.0 for f in fields}
-        out: dict[str, float] = {}
+        out: dict[str, float | None] = {}
         for f in fields:
-            vals = [float(getattr(row.metrics, f)) for row in rows]
-            out[f] = round(sum(vals) / len(vals), 4)
+            # Skip None (unmeasured) values; the mean is None if all runs are None,
+            # so an absent signal never dilutes to a misleading 0.0.
+            vals = [
+                float(v)
+                for row in rows
+                if (v := getattr(row.metrics, f)) is not None
+            ]
+            out[f] = round(sum(vals) / len(vals), 4) if vals else None
         return out
 
     baseline_means = means_for(baseline_mode)
@@ -189,11 +193,12 @@ def aggregate(
     for mode in modes:
         rows = by_mode.get(mode, [])
         means = means_for(mode)
-        deltas = (
-            {}
-            if mode == baseline_mode
-            else {f: round(means[f] - baseline_means.get(f, 0.0), 4) for f in fields}
-        )
+        deltas: dict[str, float] = {}
+        if mode != baseline_mode:
+            for f in fields:
+                mv, bv = means.get(f), baseline_means.get(f)
+                if mv is not None and bv is not None:
+                    deltas[f] = round(mv - bv, 4)
         success_rate = (
             round(sum(1 for r in rows if r.success) / len(rows), 4) if rows else 0.0
         )

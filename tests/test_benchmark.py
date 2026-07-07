@@ -201,9 +201,27 @@ class TestMetricExtraction:
         m = extract_metrics([], RunOutcome(success=True, total_ms=42.0))
         assert m.task_success is True
         assert m.iterations == 0
-        assert m.task_completion == 1.0        # falls back to success
-        assert m.confidence_calibration == 0.0  # n/a without reasoning
+        # Unmeasured signals are None (not a misleading 0.0/1.0): no planner
+        # snapshots → task_completion/planner_quality n/a; no test → correctness
+        # and calibration n/a.
+        assert m.task_completion is None
+        assert m.correctness is None
+        assert m.confidence_calibration is None
+        assert m.planner_quality is None
         assert m.search_efficiency == 1.0      # no searches
+
+    def test_planner_quality_distinct_from_task_completion(self):
+        # A replan should discount planner_quality below evidence_quality while
+        # leaving task_completion (open-task ratio) untouched — proving they are
+        # no longer the same number.
+        events = _clean_run_events() + [
+            _ev(EventType.VerificationPipelineCompleted, decision="return_to_editing",
+                counts={"critical": 1}, stage_statuses={"s": "failed"}),
+        ]
+        m = self._metrics(events)
+        assert m.task_completion == 1.0
+        assert m.planner_quality is not None
+        assert m.planner_quality < m.task_completion
 
 
 # ── runner + aggregation ────────────────────────────────────────────────────────
@@ -415,6 +433,31 @@ class TestHistory:
         # but with a tight tolerance it should regress
         reg2 = check_regressions(curr, base, tolerances={"latency_ms": 10.0})
         assert reg2.passed is False
+
+    def test_per_task_regression_hidden_by_mean(self):
+        # Two tasks: one improves, one regresses by the same amount → mean delta
+        # is ~0, so the mode-level check misses it. The per-task pass must catch
+        # the regressed task.
+        def _rep(v_a: float, v_b: float) -> BenchmarkReport:
+            rows = [
+                ModeRunResult(task_id="a", mode="baseline", run_id="ra", success=True,
+                              metrics=BenchmarkMetrics(correctness=v_a)),
+                ModeRunResult(task_id="b", mode="baseline", run_id="rb", success=True,
+                              metrics=BenchmarkMetrics(correctness=v_b)),
+            ]
+            import uuid
+            return BenchmarkReport(
+                benchmark_id="b_" + uuid.uuid4().hex[:6], modes=["baseline"],
+                task_ids=["a", "b"], results=rows,
+                aggregates=aggregate(rows, ["baseline"], "baseline"),
+            )
+
+        base = _rep(1.0, 0.0)
+        curr = _rep(0.0, 1.0)   # task a regressed, task b improved; mean unchanged
+        reg = check_regressions(curr, base)
+        assert reg.passed is False
+        assert any(f.task_id == "a" and f.metric == "correctness"
+                   for f in reg.regressed)
 
     def test_build_trends_across_runs(self):
         r1 = _report_with(correctness=0.5)

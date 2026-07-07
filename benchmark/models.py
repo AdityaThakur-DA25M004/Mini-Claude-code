@@ -30,8 +30,10 @@ class BenchmarkMetrics(BaseModel):
 
     # ── Execution ────────────────────────────────────────────────────────────
     task_success: bool = False          # run completed and produced an answer
-    task_completion: float = 0.0        # fraction of planned tasks resolved (0..1)
-    correctness: float = 0.0            # test-pass signal (0..1)
+    # None = not applicable (mode emitted no planner snapshots to measure from).
+    task_completion: float | None = None  # fraction of planned tasks resolved (0..1)
+    # None = no test/patch signal existed, so correctness is unmeasured (not 0).
+    correctness: float | None = None    # test-pass signal (0..1)
     iterations: int = 0                 # reasoning-loop iterations
     planner_revisions: int = 0          # replans triggered (review/verify/recovery)
     review_iterations: int = 0          # review / verification passes
@@ -49,16 +51,20 @@ class BenchmarkMetrics(BaseModel):
 
     # ── Reasoning ────────────────────────────────────────────────────────────
     final_confidence: float = 0.0
-    confidence_calibration: float = 0.0  # 1 - |confidence - correctness| (0..1)
+    # None when correctness is unmeasured or there were no reasoning snapshots —
+    # calibration against an unknown truth is meaningless (was silently 0.0).
+    confidence_calibration: float | None = None  # 1 - |confidence - correctness| (0..1)
     evidence_quality: float = 0.0        # collected / (collected + missing) (0..1)
-    planner_quality: float = 0.0         # open-task resolution (0..1)
+    # Evidence gathered per plan, discounted by replans; distinct from
+    # task_completion. None when the mode emitted no reasoning snapshots.
+    planner_quality: float | None = None
     review_findings: int = 0             # total findings across review/verify
     verification_failures: int = 0       # failed stages + return-to-editing
 
     # ── Repository ───────────────────────────────────────────────────────────
     explored_files: int = 0
     explored_symbols: int = 0
-    reused_evidence: int = 0             # re-reads of already-seen files
+    reused_evidence: int = 0             # re-reads of already-seen files (evidence reuse)
     search_efficiency: float = 0.0       # distinct / total searches (0..1)
 
     schema_version: int = SCHEMA_VERSION
@@ -104,8 +110,11 @@ class ModeAggregate(BaseModel):
     mode: str
     runs: int = 0
     success_rate: float = 0.0
-    means: dict[str, float] = Field(default_factory=dict)
-    # deltas vs the baseline mode (mean_mode - mean_baseline); empty for baseline
+    # A metric's mean is None when no run in the mode produced a value for it
+    # (e.g. correctness with no test signal) — never a misleading 0.0.
+    means: dict[str, float | None] = Field(default_factory=dict)
+    # deltas vs the baseline mode (mean_mode - mean_baseline); empty for baseline.
+    # Only metrics measurable in *both* modes appear (None on either side → skip).
     deltas_vs_baseline: dict[str, float] = Field(default_factory=dict)
     schema_version: int = SCHEMA_VERSION
 
@@ -149,6 +158,7 @@ class RegressionFinding(BaseModel):
     delta: float
     direction: str  # "regressed" | "improved"
     tolerance: float
+    task_id: str = ""  # "" = mode-level (mean) finding; else a per-task finding
 
 
 class RegressionReport(BaseModel):
