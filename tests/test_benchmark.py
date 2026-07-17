@@ -32,7 +32,10 @@ from evaluation.models import EvalTask
 
 
 def _task(**kw) -> EvalTask:
-    d = {"id": "t1", "category": "bug_fix", "description": "fix it", "difficulty": "easy"}
+    # repository="" → description-only synthetic task (no fixture on disk); the
+    # real executor is stubbed by FakeExecutor in these tests anyway.
+    d = {"id": "t1", "category": "bug_fix", "description": "fix it",
+         "difficulty": "easy", "repository": ""}
     return EvalTask(**{**d, **kw})
 
 

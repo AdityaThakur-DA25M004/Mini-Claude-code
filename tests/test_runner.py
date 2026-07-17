@@ -11,17 +11,26 @@ import pytest
 from evaluation.models import EvalResult, EvalTask
 from evaluation.pricing import PricingCalculator
 from evaluation.runner import EvalRunner, _extract_response, _extract_tokens
-from evaluation.task_loader import list_task_ids, load_all_tasks, load_task
+from evaluation.task_loader import (
+    list_task_ids,
+    load_all_tasks,
+    load_task,
+    resolve_task_repo,
+)
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 
 
 def _task(**overrides) -> EvalTask:
+    # repository="" → description-only synthetic task; the graph is mocked in
+    # these tests, so no repository fixture is needed (and declaring a missing
+    # one would now raise, by design).
     defaults = {
         "id": "test_task",
         "category": "rename",
         "description": "Rename Foo to Bar in all files.",
         "difficulty": "easy",
+        "repository": "",
     }
     return EvalTask(**{**defaults, **overrides})
 
@@ -210,6 +219,20 @@ class TestTaskLoader:
     def test_load_task_not_found_raises(self) -> None:
         with pytest.raises(FileNotFoundError):
             load_task("this_task_does_not_exist")
+
+    def test_resolve_task_repo_returns_committed_fixture(self) -> None:
+        # Every shipped task has a committed repository/ fixture on disk.
+        repo = resolve_task_repo(load_task("fix_divide_zero"))
+        assert repo is not None and repo.is_dir()
+        assert (repo / "calculator.py").exists()
+
+    def test_resolve_task_repo_none_for_description_only(self) -> None:
+        assert resolve_task_repo(_task(repository="")) is None
+
+    def test_resolve_task_repo_raises_when_declared_fixture_missing(self) -> None:
+        task = _task(repository="/definitely/not/a/real/fixture/dir")
+        with pytest.raises(FileNotFoundError, match="Repository fixture missing"):
+            resolve_task_repo(task)
 
     def test_list_task_ids_returns_20(self) -> None:
         ids = list_task_ids()

@@ -27,6 +27,7 @@ from agent.historian.events import Event
 from benchmark.metrics import RunOutcome
 from benchmark.modes import ExecutionMode
 from evaluation.models import EvalTask
+from evaluation.task_loader import resolve_task_repo
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -69,9 +70,9 @@ def default_executor(
     # NOTE: os.chdir is process-global, so this executor is safe only when the
     # sweep runs cells sequentially (as BenchmarkRunner does). Do not parallelise
     # cells in-process without switching to a subprocess/worktree per cell.
-    repo_path = Path(task.repository)
+    repo_path = resolve_task_repo(task)
     old_cwd: Path | None = None
-    if repo_path.is_dir():
+    if repo_path is not None:
         old_cwd = Path.cwd()
         os.chdir(repo_path)
         files = sorted(
@@ -93,7 +94,7 @@ def default_executor(
 
     enriched = assemble_agent_prompt(
         prompt,
-        repo_path=repo_path if repo_path.is_dir() else None,
+        repo_path=repo_path,
         run_id=run_id,
     )
     state: dict[str, Any] = {

@@ -27,7 +27,12 @@ from evaluation.metrics import MetricsCollector
 from evaluation.models import EvalResult, EvalTask
 from evaluation.pricing import PricingCalculator
 from evaluation.report import ReportGenerator
-from evaluation.task_loader import list_task_ids, load_all_tasks, load_task
+from evaluation.task_loader import (
+    list_task_ids,
+    load_all_tasks,
+    load_task,
+    resolve_task_repo,
+)
 from evaluation.tracer import EvalTracer
 from utils.cost import cost_for_tokens, extract_usage
 
@@ -109,10 +114,12 @@ class EvalRunner:
         tracer.subscribe(bus)
         set_session_id(run_id)
 
-        # Switch into the task's repository directory if it exists
-        repo_path = Path(task.repository)
+        # Switch into the task's repository fixture. resolve_task_repo raises if a
+        # declared fixture is missing (rather than silently running the agent
+        # against an empty dir and reporting meaningless results).
+        repo_path = resolve_task_repo(task)
         old_cwd: Path | None = None
-        if repo_path.is_dir():
+        if repo_path is not None:
             old_cwd = Path.cwd()
             os.chdir(repo_path)
             files = sorted(
@@ -141,7 +148,7 @@ class EvalRunner:
 
         enriched_prompt = assemble_agent_prompt(
             prompt,
-            repo_path=repo_path if repo_path.is_dir() else None,
+            repo_path=repo_path,
             run_id=run_id,
         )
         # ── end V2.1 stages ──────────────────────────────────────────────────────

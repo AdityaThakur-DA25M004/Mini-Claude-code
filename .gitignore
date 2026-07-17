@@ -20,8 +20,9 @@ tmp/
 
 # Evaluation run artifacts — keep the directory (via .gitkeep), ignore per-run output.
 runs/*/
-# Local benchmark task fixtures materialised under each task's repository/.
-evaluation/tasks/**/repository/
+# NOTE: evaluation/tasks/**/repository/ fixtures ARE committed (a fresh clone
+# needs them to run the eval/benchmark suites). Only compiled artefacts inside
+# them are ignored, via the global __pycache__/ and *.py[cod] rules above.
 # Scratch workspaces created at runtime by the Files tab / patcher.
 workspace/
 workspace_demo/

@@ -21,6 +21,35 @@ def _resolve_repository(data: dict, task_json_path: Path) -> dict:
     return {**data, "repository": str(repo_abs)}
 
 
+def resolve_task_repo(task: EvalTask) -> Path | None:
+    """Return the task's repository fixture directory, or ``None`` if none.
+
+    A task with an empty ``repository`` field is intentionally *description
+    only* (the agent works from the prompt with no seed files) — this returns
+    ``None`` for those.
+
+    Otherwise the task declares a fixture, and it MUST exist on disk. The
+    fixtures live under ``evaluation/tasks/<category>/<id>/repository/`` and are
+    committed to the repo. If the directory is missing we raise instead of
+    silently degrading to a description-only prompt: running the agent against
+    an empty working directory produces meaningless pass/fail data with no error
+    to explain why, which is exactly the trap a fresh clone would fall into.
+    """
+    raw = (task.repository or "").strip()
+    if not raw:
+        return None
+    repo_path = Path(raw)
+    if repo_path.is_dir():
+        return repo_path
+    raise FileNotFoundError(
+        f"Repository fixture missing for task '{task.id}': {repo_path}\n"
+        f"Fixtures live under evaluation/tasks/<category>/<id>/repository/ and are "
+        f"committed to the repo. Re-checkout or restore them (e.g. `git checkout -- "
+        f"evaluation/tasks`), or set the task's \"repository\" field to \"\" for a "
+        f"description-only task."
+    )
+
+
 def load_task(task_id: str, tasks_dir: Path = TASKS_DIR) -> EvalTask:
     """Load a single task by ``id`` field.  Raises FileNotFoundError if missing."""
     for path in sorted(tasks_dir.rglob("task.json")):
