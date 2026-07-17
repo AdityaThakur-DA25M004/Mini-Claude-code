@@ -11,9 +11,71 @@ requires-python = ">=3.12"
 license = {text = "MIT"}
 authors = [{name = "Mini Claude Code Contributors"}]
 
+# Core runtime — enough to run the CLI agent (`mini-claude-code` / `python main.py`).
+# Heavier, feature-specific stacks live in the extras below so a base install stays
+# lean. Versions mirror requirements.txt (the pinned, tested set).
+dependencies = [
+    "langgraph==0.2.76",
+    "langchain-anthropic==0.3.10",
+    "langchain-core==0.3.49",
+    "anthropic==0.49.0",
+    "langsmith==0.3.18",
+    "PyYAML==6.0.2",
+    "python-dotenv==1.0.1",
+    "pydantic==2.10.6",
+    "pydantic-settings==2.8.1",
+    "rich==13.9.4",
+    "structlog==25.2.0",
+    "tenacity==9.0.0",
+]
+
+[project.optional-dependencies]
+# Repository retrieval / RAG (retrieve_context, index_repo, AST chunking). Pulls torch.
+rag = [
+    "sentence-transformers==3.4.1",
+    "faiss-cpu==1.10.0",
+    "numpy==2.2.4",
+    "tree-sitter==0.24.0",
+    "tree-sitter-languages==1.10.2",
+]
+# GitHub PR review + git repo loading + complexity metrics.
+github = ["PyGitHub==2.6.1", "gitpython==3.1.44", "radon==6.0.1"]
+# Docker-backed sandbox for running untrusted generated code.
+sandbox = ["docker==7.1.0"]
+# Streamlit demo UI.
+ui = ["streamlit==1.44.0"]
+# HumanEval / dataset evals and charts (+ OpenAI baseline).
+eval = ["datasets==3.5.0", "matplotlib==3.10.1", "tqdm==4.67.1", "openai==1.68.2"]
+# Dev / CI tooling.
+dev = [
+    "pytest==8.3.5",
+    "pytest-asyncio==0.26.0",
+    "pytest-mock==3.14.0",
+    "mypy==1.15.0",
+    "ruff==0.11.2",
+    "pre-commit==4.2.0",
+    "coverage==7.7.1",
+]
+# Everything except dev tooling — convenience for a full-feature install.
+all = [
+    "mini-claude-code[rag,github,sandbox,ui,eval]",
+]
+
+[project.scripts]
+mini-claude-code = "main:main"
+
 [tool.setuptools]
-py-modules = ["config", "main"]
-packages = ["agent", "agent.context", "agent.historian", "agent.planning", "agent.repository", "agent.repository.index", "agent.run_manager", "agent.tools", "agent.workspace", "evaluation", "evals", "github_integration", "retrieval", "review", "sandbox", "ui", "ui.components", "ui.services", "utils"]
+py-modules = ["config", "main", "mcp_server"]
+
+[tool.setuptools.packages.find]
+# Auto-discover the real packages. Exclude the committed eval fixtures under
+# evaluation/tasks/**/repository/ (they are sample repos the agent edits, not part
+# of the installed package) and the test suite.
+include = [
+    "agent*", "benchmark*", "evaluation*", "evals*", "github_integration*",
+    "retrieval*", "review*", "sandbox*", "ui*", "utils*",
+]
+exclude = ["evaluation.tasks*", "tests*"]
 
 [tool.pytest.ini_options]
 asyncio_default_fixture_loop_scope = "function"
@@ -23,6 +85,11 @@ addopts = "-q"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# Benchmark task fixtures under evaluation/tasks/**/repository/ are intentionally
+# messy sample repos (the agent's job is to fix them). They are committed so the
+# eval/benchmark suites run on a fresh clone, but must not be linted. Mirrors the
+# [tool.mypy] exclude below.
+extend-exclude = ["evaluation/tasks/*/*/repository"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
@@ -36,6 +103,15 @@ warn_unused_ignores = true
 no_implicit_optional = true
 check_untyped_defs = true
 ignore_missing_imports = true
+# Canonical type-check target list — the single source of truth so a bare
+# `mypy` (used by CI, `make typecheck`, and pre-commit) checks the exact same
+# modules everywhere. ui/ and scripts/ carry pre-existing typing debt and are
+# intentionally excluded until that is paid down.
+files = [
+    "agent", "benchmark", "evals", "evaluation", "github_integration",
+    "retrieval", "review", "sandbox", "utils", "config.py", "main.py",
+    "mcp_server.py",
+]
 # Benchmark task fixtures under evaluation/tasks/**/repository/ are intentionally
 # messy sample repos (the agent's job is to fix them) and are gitignored, so they
 # must not be type-checked.
@@ -48,3 +124,6 @@ source = ["agent", "evals", "github_integration", "retrieval", "review", "sandbo
 [tool.coverage.report]
 show_missing = true
 skip_empty = true
+# Floor so coverage can't silently rot. Set below the current ~76% (measured over
+# the [tool.coverage.run] source list) to leave headroom for env-dependent skips.
+fail_under = 70
