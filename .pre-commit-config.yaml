@@ -9,6 +9,10 @@ repos:
     rev: v1.15.0
     hooks:
       - id: mypy
+        # Run the canonical [tool.mypy] files list from pyproject.toml (not just
+        # the staged files) so pre-commit, `make typecheck`, and CI all check the
+        # same modules.
+        pass_filenames: false
         additional_dependencies:
           - pydantic-settings==2.8.1
   - repo: local

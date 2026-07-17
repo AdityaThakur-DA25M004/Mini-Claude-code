@@ -21,6 +21,7 @@ jobs:
       - name: Unit tests with coverage
         run: coverage run -m pytest -q && coverage report
       - name: Type check
-        run: mypy agent evals github_integration retrieval review sandbox utils evaluation config.py main.py
+        # Targets come from [tool.mypy] files in pyproject.toml (single source of truth).
+        run: mypy
       - name: Lint
         run: ruff check .

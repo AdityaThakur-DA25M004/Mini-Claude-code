@@ -9,8 +9,10 @@ test:
 lint:
 	ruff check .
 
+# Targets come from [tool.mypy] files in pyproject.toml (single source of truth,
+# shared with CI and pre-commit).
 typecheck:
-	mypy agent evals github_integration retrieval review sandbox utils
+	mypy
 
 # ── Evals ─────────────────────────────────────────────────────────────────────
 
