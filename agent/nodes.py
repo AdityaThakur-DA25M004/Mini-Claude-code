@@ -206,7 +206,7 @@ def call_model(state: AgentState) -> dict[str, Any]:
         base_url = getattr(settings, "anthropic_base_url", "")
         if base_url:
             model_kwargs["base_url"] = base_url
-        model = ChatAnthropic(**model_kwargs)  # type: ignore[arg-type]
+        model = ChatAnthropic(**model_kwargs)
         model_input = _apply_reasoning_guidance(state, _ensure_system(messages))
         model_response = model.bind_tools(TOOLS).invoke(model_input)
         try:

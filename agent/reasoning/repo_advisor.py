@@ -76,8 +76,8 @@ def advise(state: AgentState, *, goal: str = "") -> dict[str, Any]:
     if not enabled():
         return {}
     try:
-        from agent.repository.manager import get_repository_manager
         from agent.reasoning import evidence as evidence_mod
+        from agent.repository.manager import get_repository_manager
 
         mgr = get_repository_manager()
         if not mgr.has_snapshot():

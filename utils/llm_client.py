@@ -97,10 +97,12 @@ def _call_anthropic(prompt: str, system: str, model: str, max_tokens: int) -> LL
         raise RuntimeError("ANTHROPIC_API_KEY is not configured.")
     from anthropic import Anthropic
 
+    # Pass base_url explicitly (the SDK treats None as "use the default host").
+    # A dict-spread here defeats mypy's overload inference on Anthropic(...).
     base_url = getattr(settings, "anthropic_base_url", "")
     client = Anthropic(
         api_key=settings.anthropic_api_key,
-        **({"base_url": base_url} if base_url else {}),
+        base_url=base_url or None,
     )
     kwargs: dict = dict(
         model=model,
