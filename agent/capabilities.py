@@ -187,6 +187,27 @@ def cap_edit_file(file_path: str, content: str) -> str:
 # ═══════════════════════════════════════════════════════════════════════════════
 # FILESYSTEM (write) — sandboxed editing in a Workspace, gated by tests
 # ═══════════════════════════════════════════════════════════════════════════════
+def _normalize_workspace_root(workspace_root: str) -> str:
+    """Resolve the agent-supplied ``workspace_root`` to a real directory.
+
+    The agent always runs chdir'd into its working directory (the benchmark
+    executor and evaluation runner do this, and the prompt tells the model that
+    directory), so ``edit_file`` writes relative to cwd. A *relative*
+    ``workspace_root`` invented by the model — e.g. ``"repository"`` — is
+    therefore redundant, and joining it blindly produces a phantom
+    ``<cwd>/repository`` that ``Workspace`` silently ``mkdir``s. Tests then run
+    in that empty directory (pytest exit 4, zero collected) while edits land in
+    cwd, so the agent never sees a pass and thrashes. We honour only an absolute
+    path to an existing directory; everything else resolves to cwd.
+    """
+    if workspace_root:
+        candidate = Path(workspace_root)
+        if candidate.is_absolute() and candidate.is_dir():
+            return str(candidate)
+    return str(Path.cwd())
+
+
+
 def cap_write_and_test(
     workspace_root: str,
     file_path: str,
@@ -203,7 +224,7 @@ def cap_write_and_test(
     from agent.workspace.patcher import Workspace
     from agent.workspace.test_runner import apply_patch_and_test
 
-    ws = Workspace(workspace_root)
+    ws = Workspace(_normalize_workspace_root(workspace_root))
     proposal = ws.propose_patch({file_path: content}, summary=f"Edit {file_path}")
 
     if not run_tests_after:
@@ -235,6 +256,7 @@ def cap_write_and_test(
 def cap_run_tests(workspace_root: str, test_path: str = "") -> dict[str, Any]:
     """Run pytest in a workspace and return the result."""
     from agent.workspace.test_runner import run_tests
+    workspace_root = _normalize_workspace_root(workspace_root)
     r = run_tests(workspace_root, test_path)
     _emit("run_tests", EventType.TestRun,
           workspace=workspace_root, test_path=test_path,

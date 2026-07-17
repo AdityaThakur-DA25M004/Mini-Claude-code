@@ -1,7 +1,7 @@
 """Capture generated edits from the loop's message history.
 
 Edits reach the repository through two tools — ``edit_file(file_path, content)``
-and ``write_and_test(workspace_root, file_path, content, ...)`` — so the set of
+and ``write_and_test(file_path, content, ...)`` — so the set of
 generated edits for a turn is exactly the ``(file_path, content)`` pairs in those
 tool calls, with test outcomes attached from the matching ``write_and_test``
 result. Deterministic; mirrors the message-shape helpers in :mod:`agent.loop`.

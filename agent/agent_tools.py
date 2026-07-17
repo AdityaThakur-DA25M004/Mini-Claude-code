@@ -59,19 +59,26 @@ def edit_file(file_path: str, content: str) -> str:
 
 # ── Filesystem (write) + sandbox ──────────────────────────────────────────────
 @tool
-def write_and_test(workspace_root: str, file_path: str, content: str,
-                   run_tests_after: bool = True, test_path: str = "") -> str:
+def write_and_test(file_path: str, content: str,
+                   run_tests_after: bool = True, test_path: str = "",
+                   workspace_root: str = "") -> str:
     """Write a file in a workspace and run tests, auto-rolling-back on failure.
 
     Use this to make code changes safely: the change is kept only if tests pass.
+    `workspace_root` defaults to the current working directory — omit it unless
+    you need to target a different absolute path.
     """
     return _j(cap.cap_write_and_test(workspace_root, file_path, content,
                                      run_tests_after, test_path))
 
 
 @tool
-def run_tests(workspace_root: str, test_path: str = "") -> str:
-    """Run the pytest suite in a workspace and return pass/fail and output."""
+def run_tests(test_path: str = "", workspace_root: str = "") -> str:
+    """Run the pytest suite in a workspace and return pass/fail and output.
+
+    `workspace_root` defaults to the current working directory — omit it unless
+    you need to target a different absolute path.
+    """
     return _j(cap.cap_run_tests(workspace_root, test_path))
 
 
