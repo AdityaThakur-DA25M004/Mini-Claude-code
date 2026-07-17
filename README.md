@@ -87,9 +87,16 @@ source .venv/bin/activate
 # Activate — Windows
 # .venv\Scripts\activate
 
+# Install. Either the pinned, fully-tested set …
 pip install -r requirements.txt
+# … or the package with just the extras you need (installs the `mini-claude-code` CLI):
+#   pip install -e .              # core agent only (lean)
+#   pip install -e ".[all]"       # every runtime feature (rag, ui, github, sandbox, eval)
+#   pip install -e ".[dev]"       # + test/lint/type tooling
+
 cp .env.example .env          # then add your ANTHROPIC_API_KEY
-python -m pytest -q           # 150+ tests, all offline
+python -m pytest -q           # full offline test suite
+mini-claude-code              # interactive CLI  (or: python main.py)
 streamlit run ui/app.py       # opens http://localhost:8501
 ```
 
@@ -106,17 +113,20 @@ make down
 
 ## Evaluation
 
-This project ships **two complementary, intentionally separate** evaluation systems:
+This project ships **three complementary, intentionally separate** evaluation systems:
 
 | System | Package | Measures | How |
 |---|---|---|---|
 | **HumanEval benchmark** | `evals/` | Code-generation pass@1 across models | External OpenAI HumanEval problems, async, multi-model leaderboard |
 | **Agent-task suite** | `evaluation/` | End-to-end agent behavior | Runs each task through the **real `graph.invoke` production path** as a passive observer (bug-fix, refactor, rename, test-gen, documentation, review) |
+| **Execution-mode benchmark** | `benchmark/` | Contribution of each optional subsystem | Sweeps every task × execution mode (baseline → full pipeline), reporting per-mode means and Δ-vs-baseline from Historian telemetry |
 
 The agent-task suite is the stronger, more honest signal because it exercises the exact
 pipeline a production run uses — including the shared V2.1 enrichment path
 (`agent/prompt_pipeline.py:assemble_agent_prompt`). The HumanEval harness is a
-familiar external yardstick for cross-model comparison.
+familiar external yardstick for cross-model comparison. The execution-mode benchmark
+answers "which subsystem actually earns its keep?" by holding the task set fixed and
+toggling feature flags.
 
 ### Agent-task suite (`evaluation/`)
 
@@ -152,6 +162,40 @@ python -c "from evals.metrics import MetricsTracker; print(MetricsTracker('evals
 > `evals/leaderboard.json` currently holds a **placeholder** baseline. Run the harness
 > above with a real `ANTHROPIC_API_KEY`/`OPENAI_API_KEY` to populate genuine pass@1
 > numbers before quoting them.
+
+### Execution-mode benchmark (`benchmark/`)
+
+Holds the task set fixed and toggles the `ENABLE_*` subsystem flags, so the
+contribution of each optional stage is **measured, not assumed**. Each *mode* is a
+hermetic flag combination; metrics are derived deterministically from Historian
+telemetry (full design in [docs/benchmark.md](docs/benchmark.md)).
+
+```bash
+python -m benchmark --list-modes            # baseline, reasoning_loop, repository_advisor, review_agent, full_pipeline
+python -m benchmark --list-suites           # smoke, bug_fix, core, full
+
+# Sweep a suite across every mode; writes json/md/html/csv + saves to history
+python -m benchmark --suite core --out runs/benchmarks/latest
+
+# Gate against a saved baseline (exit 1 on regression) / promote a new baseline
+python -m benchmark --suite core --regression
+python -m benchmark --suite core --promote-baseline
+```
+
+Each run emits a **mode-comparison report** (`benchmark.md`/`.html`/`.csv`) whose rows
+are the metric groups below and whose columns are the modes, with Δ-vs-baseline:
+
+| Group | Metrics |
+|---|---|
+| Execution | `task_success`, `correctness`, `task_completion`, `iterations` |
+| Efficiency | `latency_ms`, `total_tokens`, `estimated_cost`, `tool_calls`, `duplicate_tool_calls`, `repository_coverage` |
+| Reasoning | `final_confidence`, `confidence_calibration`, `evidence_quality`, `review_findings`, `verification_failures` |
+| Repository | `explored_files`, `explored_symbols`, `reused_evidence`, `search_efficiency` |
+
+> Committed runs under `runs/benchmarks/` are **local-model smoke/dev runs**, not a full
+> sweep. Generate a headline table by running `python -m benchmark --suite full` against
+> a real `ANTHROPIC_API_KEY` (or a local Anthropic-compatible endpoint — see `.env.example`)
+> before quoting numbers.
 
 ## Prompt versioning
 
