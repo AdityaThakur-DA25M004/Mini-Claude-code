@@ -213,15 +213,25 @@ def call_model(state: AgentState) -> dict[str, Any]:
             from utils.cost import cost_from_response
             turn_cost = cost_from_response(settings.anthropic_model, model_response)
             prev = state.get("cost_usd", 0.0) or 0.0
-            return {"messages": [*messages, model_response], "cost_usd": prev + turn_cost}
+            return {
+                "messages": [*messages, model_response],
+                "cost_usd": prev + turn_cost,
+                "model_call_error": False,  # clear any prior failure flag on success
+            }
         except Exception:
-            return {"messages": [*messages, model_response]}
+            return {"messages": [*messages, model_response], "model_call_error": False}
     except Exception as exc:
+        # A failed model call (e.g. a flaky model that "Failed to generate a valid
+        # tool call") appends a no-tool-call message. Without the flag below the
+        # router cannot distinguish this from a clean final answer and would
+        # finalize the run as "model_finished" after a single attempt. The flag
+        # lets should_continue retry (bounded by max_corrections).
         logger.error("model_call_failed", error=str(exc))
         count = state.get("correction_count", 0) + 1
         return {
             "messages": [*messages, {"role": "assistant", "content": f"Model call failed: {exc}"}],
             "correction_count": count,
+            "model_call_error": True,
         }
 
 
@@ -310,11 +320,16 @@ def call_tools(state: AgentState) -> dict[str, Any]:
 
 
 def should_continue(state: AgentState) -> str:
-    """Route to tools when the model requested tools, otherwise end.
+    """Route to tools when the model requested tools, otherwise end (or retry).
 
-    Two stop conditions guard against infinite agentic loops:
+    Stop conditions guard against infinite agentic loops:
       - correction_count cap (existing, for self-correction retries)
       - tool_rounds cap (new, for read→edit→test chaining)
+
+    A *failed* model call (``model_call_error``) is retried rather than treated as
+    a finished answer — bounded by the correction cap above, so a transient
+    "failed to generate a valid tool call" no longer ends the run after one try
+    (and, on exhaustion, stops as ``max_corrections`` rather than ``model_finished``).
     """
     if state.get("correction_count", 0) >= settings.max_corrections:
         return "end"
@@ -327,4 +342,9 @@ def should_continue(state: AgentState) -> str:
     last = messages[-1] if messages else None
     if getattr(last, "tool_calls", None):
         return "tools"
+    # Retry a transient model failure instead of finalizing on it. We are past the
+    # correction cap check above, so retries are bounded (<= max_corrections).
+    if state.get("model_call_error"):
+        logger.warning("model_call_retry", corrections=state.get("correction_count", 0))
+        return "retry"
     return "end"

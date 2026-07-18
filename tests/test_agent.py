@@ -45,6 +45,50 @@ def test_should_continue_ends_with_no_tool_calls(sample_state):
     assert should_continue(sample_state) == "end"
 
 
+def test_should_continue_retries_on_model_error(sample_state):
+    # A failed model call (no tool calls, but flagged) must be retried, not
+    # finalized as a clean "model_finished" completion.
+    msg = MagicMock()
+    msg.tool_calls = []
+    sample_state["messages"].append(msg)
+    sample_state["correction_count"] = 1  # under the cap
+    sample_state["model_call_error"] = True
+    assert should_continue(sample_state) == "retry"
+
+
+def test_should_continue_stops_when_model_errors_exhaust_corrections(sample_state):
+    # Once retries hit the correction cap the run stops (the cap check wins), so
+    # stop_reason() reports max_corrections rather than model_finished.
+    msg = MagicMock()
+    msg.tool_calls = []
+    sample_state["messages"].append(msg)
+    sample_state["correction_count"] = 999
+    sample_state["model_call_error"] = True
+    assert should_continue(sample_state) == "end"
+
+
+def test_call_model_flags_error_on_failure(sample_state, monkeypatch):
+    # When the model client raises, call_model must set model_call_error so the
+    # router retries instead of mistaking the failure for a final answer.
+    import agent.nodes as nodes
+
+    class _Boom:
+        def __init__(self, *a, **k):
+            pass
+
+        def bind_tools(self, *a, **k):
+            return self
+
+        def invoke(self, *a, **k):
+            raise RuntimeError("Failed to generate a valid tool call.")
+
+    monkeypatch.setattr("langchain_anthropic.ChatAnthropic", _Boom)
+    monkeypatch.setattr("config.settings.anthropic_api_key", "test-key")
+    out = nodes.call_model(sample_state)
+    assert out.get("model_call_error") is True
+    assert out.get("correction_count", 0) >= 1
+
+
 # ── Node: call_model ──────────────────────────────────────────────────────────
 
 def test_call_model_returns_updated_messages(sample_state, mock_chat_anthropic):

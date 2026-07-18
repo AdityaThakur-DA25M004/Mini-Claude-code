@@ -13,6 +13,7 @@ class AgentState(TypedDict, total=False):
     language: str
     rag_context: str
     correction_count: int
+    model_call_error: bool  # last call_model failed (e.g. invalid tool call) → retry, don't finalize
     last_exec_result: dict[str, Any] | None
     exec_history: list[dict[str, Any]]
     review_result: dict[str, Any] | None

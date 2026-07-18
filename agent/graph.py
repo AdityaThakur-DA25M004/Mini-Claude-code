@@ -51,7 +51,7 @@ try:
     builder.add_node("finalize", finalize)
     builder.set_entry_point("model")
     builder.add_conditional_edges(
-        "model", should_continue, {"tools": "tools", "end": "review"}
+        "model", should_continue, {"tools": "tools", "end": "review", "retry": "model"}
     )
     builder.add_edge("tools", "observe")
     builder.add_edge("observe", "reflect")
