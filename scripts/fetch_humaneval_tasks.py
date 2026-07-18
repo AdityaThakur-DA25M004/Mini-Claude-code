@@ -112,6 +112,13 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=12, help="How many problems to materialise")
     ap.add_argument("--offset", type=int, default=0, help="Skip the first N problems")
     ap.add_argument(
+        "--stratified",
+        type=int,
+        default=0,
+        help="Materialise N problems spread evenly across the whole dataset "
+        "(overrides --limit/--offset). Spans easy→hard for a representative sweep.",
+    )
+    ap.add_argument(
         "--modes",
         default="baseline,full_pipeline",
         help="Comma-separated modes to pin in the generated suite",
@@ -122,7 +129,16 @@ def main() -> int:
 
     print("Downloading HumanEval (openai_humaneval) ...")
     ds = load_dataset("openai_humaneval", split="test")
-    problems = list(ds)[args.offset : args.offset + args.limit]
+    all_problems = list(ds)
+    if args.stratified > 0:
+        n = min(args.stratified, len(all_problems))
+        last = len(all_problems) - 1
+        # Evenly spaced indices across the full range (deterministic, spans the
+        # difficulty spectrum rather than only the easy front of the dataset).
+        idxs = sorted({round(i * last / (n - 1)) for i in range(n)}) if n > 1 else [0]
+        problems = [all_problems[i] for i in idxs]
+    else:
+        problems = all_problems[args.offset : args.offset + args.limit]
 
     TASKS_DIR.mkdir(parents=True, exist_ok=True)
     slugs: list[str] = []
@@ -133,8 +149,9 @@ def main() -> int:
 
     SUITES_DIR.mkdir(parents=True, exist_ok=True)
     modes = [m.strip() for m in args.modes.split(",") if m.strip()]
+    suite_name = "humaneval_strat" if args.stratified > 0 else "humaneval"
     suite = {
-        "name": "humaneval",
+        "name": suite_name,
         "description": (
             f"{len(slugs)} real HumanEval problems (ground-truth pytest grading) "
             f"across the selected modes."
@@ -143,10 +160,10 @@ def main() -> int:
         "modes": modes,
         "schema_version": 1,
     }
-    suite_path = SUITES_DIR / "humaneval.json"
+    suite_path = SUITES_DIR / f"{suite_name}.json"
     suite_path.write_text(json.dumps(suite, indent=2) + "\n", encoding="utf-8")
     print(f"\nWrote suite {suite_path} ({len(slugs)} tasks x modes={modes})")
-    print("Run it with:  python -m benchmark --suite humaneval --out runs/benchmarks/humaneval")
+    print(f"Run it with:  python -m benchmark --suite {suite_name} --out runs/benchmarks/{suite_name}")
     return 0
 
 

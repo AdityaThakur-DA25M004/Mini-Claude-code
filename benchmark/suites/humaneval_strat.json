@@ -1,0 +1,41 @@
+{
+  "name": "humaneval_strat",
+  "description": "30 real HumanEval problems (ground-truth pytest grading) across the selected modes.",
+  "task_ids": [
+    "he_0",
+    "he_6",
+    "he_11",
+    "he_17",
+    "he_22",
+    "he_28",
+    "he_34",
+    "he_39",
+    "he_45",
+    "he_51",
+    "he_56",
+    "he_62",
+    "he_67",
+    "he_73",
+    "he_79",
+    "he_84",
+    "he_90",
+    "he_96",
+    "he_101",
+    "he_107",
+    "he_112",
+    "he_118",
+    "he_124",
+    "he_129",
+    "he_135",
+    "he_141",
+    "he_146",
+    "he_152",
+    "he_157",
+    "he_163"
+  ],
+  "modes": [
+    "baseline",
+    "full_pipeline"
+  ],
+  "schema_version": 1
+}
