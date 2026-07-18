@@ -12,7 +12,7 @@ produces — callers cannot tell the difference.
 
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import PurePosixPath
 
 from agent.repository.models import RepositoryFile, RepositorySnapshot
 
@@ -76,5 +76,12 @@ class RebuildEngine:
 
     @staticmethod
     def _normalise(file_path: str) -> str:
-        """Convert to POSIX-style relative path for consistent comparison."""
-        return Path(file_path).as_posix()
+        """Convert to POSIX-style relative path for consistent comparison.
+
+        Backslashes are treated as separators on *every* platform, not just
+        Windows: ``Path("sub\\a.py").as_posix()`` only collapses the backslash on
+        Windows, so a snapshot written on Windows (``sub\\a.py``) would fail to
+        match the same file parsed on Linux/CI (``sub/a.py``). Replacing
+        backslashes first makes the key identical everywhere.
+        """
+        return PurePosixPath(str(file_path).replace("\\", "/")).as_posix()
