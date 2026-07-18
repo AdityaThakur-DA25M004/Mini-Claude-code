@@ -87,8 +87,12 @@ class TestContextBundle:
         assert isinstance(bundle.provenance, tuple)
 
     def test_equality(self) -> None:
-        b1 = ContextBundle(bundle_id="ctx_abc", run_id="r1", assembled_prompt="hello")
-        b2 = ContextBundle(bundle_id="ctx_abc", run_id="r1", assembled_prompt="hello")
+        # Pin created_at: it defaults to time.time(), and on a fine-grained clock
+        # (Linux CI) two separate constructions get different timestamps, so this
+        # would flake. The test's intent is structural equality, not wall-clock.
+        ts = 1_700_000_000.0
+        b1 = ContextBundle(bundle_id="ctx_abc", run_id="r1", assembled_prompt="hello", created_at=ts)
+        b2 = ContextBundle(bundle_id="ctx_abc", run_id="r1", assembled_prompt="hello", created_at=ts)
         assert b1 == b2
 
     def test_schema_version(self) -> None:
