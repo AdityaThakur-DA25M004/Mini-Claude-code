@@ -209,7 +209,10 @@ class TestTaskLoader:
     def test_load_all_tasks_returns_list(self) -> None:
         tasks = load_all_tasks()
         assert isinstance(tasks, list)
-        assert len(tasks) == 20
+        # The curated corpus is 20 tasks; real-data corpora (e.g. materialised
+        # HumanEval under evaluation/tasks/humaneval) add to it, so assert the
+        # floor rather than an exact count that breaks whenever data is added.
+        assert len(tasks) >= 20
 
     def test_load_task_by_id(self) -> None:
         task = load_task("rename_auth_service")
@@ -234,9 +237,12 @@ class TestTaskLoader:
         with pytest.raises(FileNotFoundError, match="Repository fixture missing"):
             resolve_task_repo(task)
 
-    def test_list_task_ids_returns_20(self) -> None:
+    def test_list_task_ids_covers_curated_corpus(self) -> None:
         ids = list_task_ids()
-        assert len(ids) == 20
+        # At least the 20 curated tasks are always present; discovery must span
+        # categories (a bug_fix and a rename) and pick up added real-data tasks.
+        assert len(ids) >= 20
+        assert {"fix_divide_zero", "rename_auth_service"} <= set(ids)
 
     def test_all_tasks_have_required_fields(self) -> None:
         for task in load_all_tasks():
