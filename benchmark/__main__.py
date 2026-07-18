@@ -129,11 +129,17 @@ def main(argv: list[str] | None = None) -> int:
                 exit_code = 1
 
     print(f"\nSummary: {report.benchmark_id}")
+
+    def _num(mean: object) -> float:
+        # A metric key can be present but None (e.g. correctness for an ungraded
+        # task); coerce to 0.0 so the summary line never crashes on format.
+        return float(mean) if isinstance(mean, int | float) else 0.0
+
     for a in report.aggregates:
         print(f"  {a.mode:20} success={a.success_rate * 100:.0f}%  "
-              f"correctness={a.means.get('correctness', 0):.2f}  "
-              f"latency={a.means.get('latency_ms', 0):.0f}ms  "
-              f"tokens={a.means.get('total_tokens', 0):.0f}")
+              f"correctness={_num(a.means.get('correctness')):.2f}  "
+              f"latency={_num(a.means.get('latency_ms')):.0f}ms  "
+              f"tokens={_num(a.means.get('total_tokens')):.0f}")
     return exit_code
 
 

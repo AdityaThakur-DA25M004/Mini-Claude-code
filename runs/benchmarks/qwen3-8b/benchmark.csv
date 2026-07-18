@@ -1,0 +1,11 @@
+task_id,task_category,mode,run_id,success,error,task_success,task_completion,correctness,iterations,planner_revisions,review_iterations,latency_ms,prompt_tokens,completion_tokens,total_tokens,estimated_cost,tool_calls,duplicate_tool_calls,retrieval_count,repository_coverage,final_confidence,confidence_calibration,evidence_quality,planner_quality,review_findings,verification_failures,explored_files,explored_symbols,reused_evidence,search_efficiency
+fix_divide_zero,bug_fix,baseline,bench_a33f5e98dd44_fix_divide_zero_baseline,True,,True,,,0,0,0,104345.57,8268,895,9163,0.067548,1,0,0,0.0,0.0,,0.0,,0,0,1,0,0,1.0
+fix_divide_zero,bug_fix,reasoning_loop,bench_a33f5e98dd44_fix_divide_zero_reasoning_loop,True,,True,0.0,1.0,2,0,0,368630.523,9330,1763,11093,0.12714,2,0,0,0.0,0.27,0.27,1.0,1.0,0,0,1,2,0,1.0
+fix_divide_zero,bug_fix,repository_advisor,bench_a33f5e98dd44_fix_divide_zero_repository_advisor,True,,True,0.0,,1,0,0,80371.867,8910,467,9377,0.063042,1,0,0,0.3333,0.17,,1.0,1.0,0,0,1,1,0,1.0
+fix_divide_zero,bug_fix,review_agent,bench_a33f5e98dd44_fix_divide_zero_review_agent,True,,True,,1.0,0,0,0,164720.583,8660,229,8889,0.0993,2,0,0,0.0,0.0,,0.0,,0,0,1,0,0,1.0
+fix_divide_zero,bug_fix,full_pipeline,bench_a33f5e98dd44_fix_divide_zero_full_pipeline,True,,True,0.0,1.0,3,0,0,381361.568,9726,347,10073,0.155898,3,1,0,0.6667,0.19,0.19,1.0,1.0,0,0,2,2,0,1.0
+rename_auth_service,rename,baseline,bench_a33f5e98dd44_rename_auth_service_baseline,True,,True,,,0,0,0,296428.145,8958,660,9618,0.177354,4,2,1,0.0,0.0,,0.0,,0,0,3,0,0,1.0
+rename_auth_service,rename,reasoning_loop,bench_a33f5e98dd44_rename_auth_service_reasoning_loop,True,,True,0.0,,1,0,0,95563.068,4512,651,5163,0.052191,1,0,0,0.0,0.17,,1.0,1.0,0,0,1,1,0,1.0
+rename_auth_service,rename,repository_advisor,bench_a33f5e98dd44_rename_auth_service_repository_advisor,True,,True,0.0,,4,0,0,396919.486,9912,1323,11235,0.204135,4,2,0,0.75,0.61,,1.0,1.0,0,0,3,4,0,1.0
+rename_auth_service,rename,review_agent,bench_a33f5e98dd44_rename_auth_service_review_agent,True,,True,,,0,0,0,228478.336,8750,1150,9900,0.133212,3,2,0,0.0,0.0,,0.0,,0,0,3,0,0,1.0
+rename_auth_service,rename,full_pipeline,bench_a33f5e98dd44_rename_auth_service_full_pipeline,True,,True,0.0,,1,0,0,163949.913,9206,1524,10730,0.078861,1,0,0,0.25,0.17,,1.0,1.0,0,0,1,1,0,1.0

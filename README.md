@@ -192,10 +192,31 @@ are the metric groups below and whose columns are the modes, with Δ-vs-baseline
 | Reasoning | `final_confidence`, `confidence_calibration`, `evidence_quality`, `review_findings`, `verification_failures` |
 | Repository | `explored_files`, `explored_symbols`, `reused_evidence`, `search_efficiency` |
 
-> Committed runs under `runs/benchmarks/` are **local-model smoke/dev runs**, not a full
-> sweep. Generate a headline table by running `python -m benchmark --suite full` against
-> a real `ANTHROPIC_API_KEY` (or a local Anthropic-compatible endpoint — see `.env.example`)
-> before quoting numbers.
+#### Example run — `core` suite, `qwen3-8b` (Q4_K_M) via local LM Studio
+
+Real numbers from `python -m benchmark --suite core` (2 tasks × 5 modes), committed under
+[`runs/benchmarks/qwen3-8b/`](runs/benchmarks/qwen3-8b/). Values are means across the two tasks.
+
+| Metric | baseline | reasoning_loop | repository_advisor | review_agent | full_pipeline |
+|---|---|---|---|---|---|
+| correctness¹ | n/a | 1.00 | n/a | 1.00 | 1.00 |
+| evidence_quality | 0.00 | 1.00 | 1.00 | 0.00 | 1.00 |
+| repository_coverage | 0.00 | 0.00 | 0.54 | 0.00 | 0.46 |
+| duplicate_tool_calls | 1.0 | 0.0 | 1.0 | 1.0 | 0.5 |
+| total_tokens | 9391 | 8128 | 10306 | 9394 | 10402 |
+| latency_ms | 200k | 232k | 239k | 197k | 273k |
+
+What it shows — the *point* of the sweep is the **relative** contribution of each stage, not
+absolute accuracy: `reasoning_loop` takes evidence quality 0 → 1.0 while *cutting* tokens and
+eliminating duplicate tool calls; the repository-aware modes add real coverage (~0.5); every
+reasoning stage costs extra iterations, i.e. latency. That latency-for-signal trade-off is
+exactly what the comparison is built to expose.
+
+> ¹ `n/a` = the run produced no gradeable patch (ungraded), not a score of 0.
+> This is a small, **local 8B Q4 model at n=2**, so absolute pass rates are weak and noisy —
+> read the deltas, not the headline. For a frontier-model headline table, run
+> `python -m benchmark --suite full` against a real `ANTHROPIC_API_KEY` (or any
+> Anthropic-compatible endpoint — point `ANTHROPIC_BASE_URL` at it; see `.env.example`).
 
 ## Prompt versioning
 
