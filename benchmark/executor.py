@@ -19,6 +19,8 @@ whole framework is exercisable offline with no API key.
 from __future__ import annotations
 
 import os
+import shutil
+import tempfile
 import time
 from pathlib import Path
 from typing import Protocol
@@ -38,8 +40,7 @@ class Executor(Protocol):
 
     def __call__(
         self, task: EvalTask, mode: ExecutionMode, run_id: str
-    ) -> tuple[list[Event], RunOutcome]:
-        ...
+    ) -> tuple[list[Event], RunOutcome]: ...
 
 
 def default_executor(
@@ -70,15 +71,26 @@ def default_executor(
     # NOTE: os.chdir is process-global, so this executor is safe only when the
     # sweep runs cells sequentially (as BenchmarkRunner does). Do not parallelise
     # cells in-process without switching to a subprocess/worktree per cell.
-    repo_path = resolve_task_repo(task)
+    #
+    # The agent edits files in its working directory, so run it against a
+    # throwaway COPY of the fixture, never the committed fixture itself. This
+    # both keeps the corpus pristine across a sweep and lets the grader run the
+    # task's own test suite against the agent's edits afterwards.
+    source_repo = resolve_task_repo(task)
+    repo_path: Path | None = None
     old_cwd: Path | None = None
-    if repo_path is not None:
+    tmp_dir: str | None = None
+    if source_repo is not None:
         old_cwd = Path.cwd()
-        os.chdir(repo_path)
-        files = sorted(
-            str(p.relative_to(repo_path))
-            for p in repo_path.rglob("*") if p.is_file()
+        tmp_dir = tempfile.mkdtemp(prefix="bench_")
+        repo_path = Path(tmp_dir) / source_repo.name
+        shutil.copytree(
+            source_repo,
+            repo_path,
+            ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache"),
         )
+        os.chdir(repo_path)
+        files = sorted(str(p.relative_to(repo_path)) for p in repo_path.rglob("*") if p.is_file())
         file_list = "\n".join(f"  - {f}" for f in files) or "  (none)"
         prompt = (
             f"Working directory: {repo_path}\n"
@@ -110,9 +122,7 @@ def default_executor(
     # (max_iterations / max_tool_rounds / stagnation) engage. Give the graph
     # enough headroom that those logical guards always win, keyed off the caps
     # themselves so lowering a cap still works.
-    recursion_limit = max(
-        50, (settings.max_iterations + settings.max_tool_rounds) * 4 + 20
-    )
+    recursion_limit = max(50, (settings.max_iterations + settings.max_tool_rounds) * 4 + 20)
 
     outcome = RunOutcome()
     t0 = time.perf_counter()
@@ -128,6 +138,22 @@ def default_executor(
         tracer.unsubscribe(bus)
         if old_cwd is not None:
             os.chdir(old_cwd)
+        # Grade the agent's edited working copy against the task's own tests
+        # (ground truth), then discard the copy. Grading never raises.
+        if repo_path is not None:
+            from benchmark.grader import grade_repo
+
+            graded = grade_repo(repo_path, task)
+            outcome.correctness = graded.score
+            logger.info(
+                "benchmark_graded",
+                task=task.id,
+                mode=mode.name,
+                method=graded.method,
+                score=graded.score,
+            )
+        if tmp_dir is not None:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
 
     messages = final_state.get("messages", [])
     outcome.final_state = final_state

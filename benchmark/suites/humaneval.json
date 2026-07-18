@@ -1,0 +1,23 @@
+{
+  "name": "humaneval",
+  "description": "12 real HumanEval problems (ground-truth pytest grading) across the selected modes.",
+  "task_ids": [
+    "he_0",
+    "he_1",
+    "he_2",
+    "he_3",
+    "he_4",
+    "he_5",
+    "he_6",
+    "he_7",
+    "he_8",
+    "he_9",
+    "he_10",
+    "he_11"
+  ],
+  "modes": [
+    "baseline",
+    "full_pipeline"
+  ],
+  "schema_version": 1
+}

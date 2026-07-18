@@ -1,0 +1,15 @@
+{
+  "id": "he_3",
+  "category": "code_generation",
+  "difficulty": "medium",
+  "repository": "./repository",
+  "expected": "expected.json",
+  "schema_version": 1,
+  "description": "Implement the function `below_zero` in solution.py. The file contains the function signature and a docstring specifying the required behaviour (including doctest-style examples). Edit solution.py so the function is fully implemented and behaves exactly as documented. Do not rename the function or change its signature.",
+  "tags": [
+    "humaneval",
+    "code-generation",
+    "below_zero"
+  ],
+  "source": "HumanEval/3"
+}

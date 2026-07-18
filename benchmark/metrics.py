@@ -26,8 +26,12 @@ from benchmark.models import BenchmarkMetrics
 
 # Events that represent a distinct tool action for tool-call accounting.
 _TOOL_ACTIVITY = {
-    EventType.RepositorySearch, EventType.FileRead, EventType.FileWrite,
-    EventType.PatchApplied, EventType.TestRun, EventType.ReviewRun,
+    EventType.RepositorySearch,
+    EventType.FileRead,
+    EventType.FileWrite,
+    EventType.PatchApplied,
+    EventType.TestRun,
+    EventType.ReviewRun,
 }
 _ORCHESTRATED = {EventType.ToolExecutionCompleted, EventType.ToolExecutionFailed}
 _FILE_EVENTS = {EventType.FileRead, EventType.FileWrite, EventType.PatchApplied}
@@ -48,6 +52,11 @@ class RunOutcome:
     cost: float = 0.0
     total_ms: float = 0.0
     final_state: dict[str, Any] = field(default_factory=dict)
+    # Ground-truth correctness graded by running the task's own test suite
+    # against the agent's edited working copy (benchmark.grader). None means the
+    # executor did not grade (e.g. offline fake executor) — fall back to the
+    # telemetry-derived signal so the schema is unchanged for those callers.
+    correctness: float | None = None
 
 
 def _clamp(v: float, lo: float = 0.0, hi: float = 1.0) -> float:
@@ -77,12 +86,18 @@ def extract_metrics(events: list[Event], outcome: RunOutcome) -> BenchmarkMetric
     review_events = [*reviews, *verifs]
 
     # ── Execution ────────────────────────────────────────────────────────────
-    correctness = _correctness(events)  # None when no test/patch signal exists
+    # Prefer the executor's ground-truth grade (task's own test suite run against
+    # the edited working copy); fall back to the telemetry signal when it did not
+    # grade (keeps the offline fake-executor path and its tests unchanged).
+    correctness = (
+        outcome.correctness
+        if outcome.correctness is not None
+        else _correctness(events)  # None when no test/patch signal exists
+    )
     task_success = bool(outcome.success)
     task_completion = _task_completion(iters)  # None when no planner snapshots
     planner_revisions = sum(
-        1 for e in review_events
-        if str(e.metadata.get("decision", "")) in _REPLAN_DECISIONS
+        1 for e in review_events if str(e.metadata.get("decision", "")) in _REPLAN_DECISIONS
     ) + len(of(EventType.RecoveryPlanCreated))
 
     # ── Efficiency ───────────────────────────────────────────────────────────
@@ -109,9 +124,7 @@ def extract_metrics(events: list[Event], outcome: RunOutcome) -> BenchmarkMetric
     # signal) *and* the loop reported a confidence — otherwise it's unmeasured,
     # not 0. (Previously it collapsed to 1 - confidence, rewarding low confidence.)
     calibration = (
-        _clamp(1.0 - abs(final_conf - correctness))
-        if (iters and correctness is not None)
-        else None
+        _clamp(1.0 - abs(final_conf - correctness)) if (iters and correctness is not None) else None
     )
     evidence_quality = _evidence_quality(iters)
     planner_quality = _planner_quality(iters, planner_revisions)
@@ -203,9 +216,7 @@ def _round4(v: float | None) -> float | None:
     return None if v is None else round(v, 4)
 
 
-def _tool_calls(
-    events: list[Event], by_type: dict[EventType, list[Event]]
-) -> tuple[int, int]:
+def _tool_calls(events: list[Event], by_type: dict[EventType, list[Event]]) -> tuple[int, int]:
     """(#tool calls, #duplicate calls).
 
     Prefer orchestrated tool events when present; otherwise count raw tool
@@ -221,8 +232,8 @@ def _tool_calls(
     seen: dict[tuple[str, str, str], int] = {}
     duplicates = 0
     for e in counted:
-        target = _file_of(e) or str(e.metadata.get("query", "")) or str(
-            e.metadata.get("tool_name", "")
+        target = (
+            _file_of(e) or str(e.metadata.get("query", "")) or str(e.metadata.get("tool_name", ""))
         )
         sig = (e.event_type.value, e.tool_name, target)
         seen[sig] = seen.get(sig, 0) + 1
@@ -239,9 +250,7 @@ def _search_efficiency(searches: list[Event]) -> float:
     return len(distinct) / len(searches)
 
 
-def _repository_coverage(
-    events: list[Event], parsed: list[Event], explored_files: int
-) -> float:
+def _repository_coverage(events: list[Event], parsed: list[Event], explored_files: int) -> float:
     """explored files / known files (from a RepositoryParsed 'files' count)."""
     total = 0
     for e in parsed:
@@ -276,8 +285,7 @@ def _verification_failures(verifs: list[Event], review_events: list[Event]) -> i
         if isinstance(statuses, dict):
             failed_stages += sum(1 for v in statuses.values() if v == "failed")
     returns = sum(
-        1 for e in review_events
-        if str(e.metadata.get("decision", "")) == "return_to_editing"
+        1 for e in review_events if str(e.metadata.get("decision", "")) == "return_to_editing"
     )
     return failed_stages + returns
 
