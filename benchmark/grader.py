@@ -85,6 +85,11 @@ def _grade_keywords(repo_path: Path, task: EvalTask) -> GradeResult | None:
 
     haystack = []
     for p in repo_path.rglob("*"):
+        # Skip the expectation file itself: it *contains* the keyword list, so
+        # scanning it would make every keyword trivially self-match and the
+        # check could never fail.
+        if p.resolve() == expected_path.resolve():
+            continue
         if p.is_file() and p.suffix in {".py", ".md", ".txt", ".json", ".rst"}:
             try:
                 haystack.append(p.read_text(encoding="utf-8"))
